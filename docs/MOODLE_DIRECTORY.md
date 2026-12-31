@@ -10,49 +10,21 @@ Course rollover for Moodle: move all dates of a copied course to the new term an
 
 ## Description
 
-15 February 2027 is a Monday. In the United States it is also Presidents' Day, and nobody will be there to hand in an essay.
+`Admin tool` `admin/tool/semesterprep`
 
-You notice such things late when you copy a course from last term. The dates have to move, all of them, and some land on a holiday. Semester Prep does this for you and finds other leftovers too. It adds a page to every Moodle course, for teachers who prepare their course and for managers who look after many.
+You copied the course of last term. Now the dates are old, one falls on a holiday, and a page still says "Fall 2026". Semester Prep finds and moves all this, for one course or a whole faculty. It needs no other plugin.
 
-**Moving one course**
+**Highlights**
 
-The old course began on 7 September 2026, the new one begins on 11 January 2027. That is 18 weeks. The essay was due on Monday, 12 October, so it would now be due on 15 February.
+- **Move all dates**: see each old and new date before anything changes
+- **Holidays**: a due date on a holiday moves to a day that suits you
+- **Course check**: broken links, old term names, pictures without a description, empty sections
+- **One table**: visibility, completion, late work and grades of all activities
+- **Undo**: for every change, without touching the work of colleagues
+- **All courses**: a list with a score, so that you see which ones still need work
+- **Reminders**: for teachers before the term starts, if you switch them on
 
-But you chose the calendar for spring, and the holiday is in it. So the preview says 22 February, with the name of the holiday beside it. A report that would be due on Friday, 19 March, in the middle of spring break, moves to 26 March. If you prefer the first day after the break, or want to leave dates where they are, choose that instead.
-
-You see every old and new date before anything happens, and you can take single ones out. Then press Move dates. If it was wrong, open the history and undo it. What a colleague has changed in the meantime stays as it is.
-
-**What else came along with the copy?**
-
-A dead link, perhaps, and a page that says "Welcome to Fall 2026". The check looks for such things with 13 rules: broken links, pictures without a description, headings in the wrong order, empty sections, hidden activities with a due date and some more. You get a score and see what to repair first. The plugin does not rewrite your texts. Each finding takes you to the place where you can.
-
-**Thirty activities, one page**
-
-On the course matrix you see the visibility, completion, late work and maximum grade of all activities. You can set a value in many rows and save once. If something must not be changed, for example a maximum grade when there are grades already, the cell tells you why.
-
-**If you look after a whole faculty**
-
-You get a list of courses with their scores. Teachers can be reminded 14, 7 and 3 days before the start if their course is not ready. This is off after the installation, and I would leave it off until you have looked at the first results yourself.
-
-**Dates it does not move**
-
-Exceptions for single students or groups stay where they are; the preview says how many there are. Activities from additional plugins move only if their plugin tells Semester Prep about its dates. The usual activities of Moodle are covered, from assignment and quiz to BigBlueButton.
-
-Names of terms are recognised in English. For other languages, add the words in the settings. And some websites refuse automatic requests, so a link may be reported although it opens for you.
-
-The accessibility rules find common faults. They do not replace a person who checks the course.
-
-**Starting before the next term**
-
-1. Install the plugin and check that cron runs. It is needed for links and reminders.
-2. Enter the holidays under Site administration > Courses > Semester Prep > Academic calendars. Only a manager for the whole site can do this.
-3. Open a course and choose Semester Prep in its menu, under More.
-
-It does not depend on any other plugin. I tried it with a course of 500 activities, in Chrome and Firefox, but not on real phones or with a screen reader.
-
-**Requests to other websites, and names it stores**
-
-To test a link, your server opens the address. The other website sees your server, not your students. The plugin remembers who started a check, who changed something and who got a reminder. This can be exported and deleted through the Privacy API.
+*Limits: Exceptions for single students or groups are not moved. Term names are recognised in English; add your own for other languages. Not yet tried on real phones.*
 
 ## Pictures
 
