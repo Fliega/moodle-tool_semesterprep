@@ -233,7 +233,7 @@ $string['nothingselected'] = 'Nothing was selected.';
 $string['notready'] = 'Not ready yet';
 $string['nudge_body'] = 'Hello {$a->firstname},
 
-your course "{$a->course}" starts on {$a->date}, in {$a->days} days. Its readiness check has reached {$a->score} %, and {$a->minscore} % are needed.
+your course "{$a->course}" starts on {$a->date}. Days left: {$a->days}. Its readiness check has reached {$a->score} %, and {$a->minscore} % are needed.
 
 The page of the check shows what is missing and helps to repair it:
 {$a->url}';

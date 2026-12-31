@@ -182,9 +182,9 @@ export const init = () => {
     };
     window.addEventListener('beforeunload', warn);
     tickAll(root, '[data-action="semprep-row"]');
-    // With the keyboard, a cell can get the focus behind the bar for saving: the browser takes it as visible already.
+    // With the keyboard, a field or link can get the focus behind the bar for saving: the browser takes it as visible already.
     root.addEventListener('focusin', ({target}) => {
-        if (target.matches(CELLS) && target.matches(':focus-visible')) {
+        if (target.closest('tbody tr') && target.matches(':focus-visible')) {
             target.scrollIntoView({block: 'nearest'});
         }
     });

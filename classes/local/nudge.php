@@ -242,7 +242,7 @@ class nudge {
         $failed = array_filter(auditor::results($audit), fn($row) => $row['status'] === 'fail' && isset($rules[$row['key']]));
         usort($failed, fn($a, $b) => [$b['weight'], $b['total']] <=> [$a['weight'], $a['total']]);
         return array_map(
-            fn($row) => $rules[$row['key']]->get_name() . ': ' . get_string('findings', 'tool_semesterprep', $row['total']),
+            fn($row) => $rules[$row['key']]->get_name() . ' (' . $row['total'] . ')',
             array_slice($failed, 0, 6)
         );
     }

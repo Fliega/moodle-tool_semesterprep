@@ -407,8 +407,9 @@
 }
 
 /* A field in focus must not end up behind the bar for saving. */
-.semprep-matrix .form-control,
-.semprep-weights .form-control {
+.semprep-matrix td *,
+.semprep-matrix th *,
+.semprep-weights td * {
     scroll-margin-block: 5rem;
 }
 
