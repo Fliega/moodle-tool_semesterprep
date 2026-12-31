@@ -1,0 +1,145 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_semesterprep/courses
+
+    Courses of a category and how ready they are.
+
+    Example context (json):
+    {
+        "action": "#",
+        "sesskey": "x",
+        "categoryid": 2,
+        "categories": [
+            {
+                "id": 2,
+                "name": "Biology",
+                "selected": true
+            }
+        ],
+        "filter": "upcoming",
+        "filters": [
+            {
+                "value": "upcoming",
+                "name": "Not started yet",
+                "selected": true
+            }
+        ],
+        "search": "",
+        "total": "1 course",
+        "empty": false,
+        "nudgesoff": true,
+        "settings": "#",
+        "rows": [
+            {
+                "id": 5,
+                "name": "Cell Biology",
+                "shortname": "BIO101",
+                "category": "Biology",
+                "hidden": false,
+                "url": "#",
+                "start": "11 January 2027",
+                "hasscore": true,
+                "score": "72.5",
+                "ready": false,
+                "minscore": 80,
+                "nothing": false,
+                "checked": "4/01/27, 09:00",
+                "waiting": false
+            }
+        ]
+    }
+}}
+<div class="semprep" data-region="semprep-manage">
+    <h2>{{#str}}tab_courses, tool_semesterprep{{/str}}</h2>
+    <p class="semprep-soft">{{#str}}courses_intro, tool_semesterprep{{/str}}</p>
+    {{#nudgesoff}}<p class="semprep-note">{{#str}}nudgesoff, tool_semesterprep{{/str}} <a class="text-decoration-underline" href="{{settings}}">{{#str}}settings, tool_semesterprep{{/str}}</a></p>{{/nudgesoff}}
+    <form method="get" action="{{action}}" class="semprep-bar">
+        <div>
+            <label for="semprep-category">{{#str}}category, moodle{{/str}}</label>
+            <select id="semprep-category" name="categoryid" class="form-control form-select">
+                {{#categories}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/categories}}
+            </select>
+        </div>
+        <div>
+            <label for="semprep-filter">{{#str}}filter, tool_semesterprep{{/str}}</label>
+            <select id="semprep-filter" name="filter" class="form-control form-select">
+                {{#filters}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/filters}}
+            </select>
+        </div>
+        <div>
+            <label for="semprep-search">{{#str}}searchcourse, tool_semesterprep{{/str}}</label>
+            <input type="search" id="semprep-search" name="search" class="form-control" value="{{search}}" maxlength="100">
+        </div>
+        <button type="submit" class="btn btn-secondary">{{#str}}show, moodle{{/str}}</button>
+    </form>
+    <p><strong>{{total}}</strong></p>
+    {{#empty}}<p>{{#str}}courses_empty, tool_semesterprep{{/str}}</p>{{/empty}}
+    {{^empty}}
+        <form method="post" action="{{action}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="categoryid" value="{{categoryid}}">
+            <input type="hidden" name="filter" value="{{filter}}">
+            <input type="hidden" name="search" value="{{search}}">
+            <input type="hidden" name="audit" value="1">
+            <div class="semprep-bar">
+                <button type="submit" class="btn btn-primary">{{#str}}checkselected, tool_semesterprep{{/str}}</button>
+                <button type="submit" class="btn btn-secondary" name="all" value="1">{{#str}}checkall, tool_semesterprep{{/str}}</button>
+            </div>
+            <table class="table-reboot semprep-table semprep-courses">
+                <caption class="visually-hidden">{{#str}}tab_courses, tool_semesterprep{{/str}}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col"><label class="semprep-check"><input type="checkbox" data-action="semprep-all"> {{#str}}course, moodle{{/str}}</label></th>
+                        <th scope="col">{{#str}}startdate, moodle{{/str}}</th>
+                        <th scope="col">{{#str}}score, tool_semesterprep{{/str}}</th>
+                        <th scope="col">{{#str}}lastcheck, tool_semesterprep{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                        <tr>
+                            <th scope="row">
+                                <span class="semprep-check">
+                                    <input type="checkbox" name="courses[]" value="{{id}}" id="semprep-course-{{id}}">
+                                    <label class="visually-hidden" for="semprep-course-{{id}}">{{#str}}select, moodle{{/str}} {{name}}</label>
+                                    <span>
+                                        <a href="{{url}}">{{name}}</a>
+                                        <span class="semprep-soft semprep-type">{{shortname}} &middot; {{category}}{{#hidden}} &middot; {{#str}}hiddenfromstudents, moodle{{/str}}{{/hidden}}</span>
+                                    </span>
+                                </span>
+                            </th>
+                            <td data-label="{{#str}}startdate, moodle{{/str}}">{{start}}</td>
+                            <td data-label="{{#str}}score, tool_semesterprep{{/str}}">
+                                <span>
+                                    {{#hasscore}}<span class="semprep-status {{#ready}}semprep-status-pass{{/ready}}{{^ready}}semprep-status-fail{{/ready}}">{{score}} % {{#ready}}{{#str}}status_ready, tool_semesterprep{{/str}}{{/ready}}{{^ready}}{{#str}}status_notready, tool_semesterprep{{/str}}{{/ready}}</span>{{/hasscore}}
+                                    {{#nothing}}<span class="semprep-status semprep-status-none">{{#str}}status_none, tool_semesterprep{{/str}}</span>{{/nothing}}
+                                    {{#waiting}}<span class="semprep-status semprep-status-wait">{{#str}}status_pending, tool_semesterprep{{/str}}</span>{{/waiting}}
+                                    {{^hasscore}}{{^nothing}}{{^waiting}}<span class="semprep-soft">{{#str}}notchecked, tool_semesterprep{{/str}}</span>{{/waiting}}{{/nothing}}{{/hasscore}}
+                                </span>
+                            </td>
+                            <td data-label="{{#str}}lastcheck, tool_semesterprep{{/str}}">{{checked}}{{^checked}}<span aria-hidden="true">&ndash;</span>{{/checked}}</td>
+                        </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </form>
+    {{/empty}}
+</div>
+{{#js}}
+    require(['tool_semesterprep/manage'], (manage) => manage.init());
+{{/js}}

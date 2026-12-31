@@ -1,0 +1,63 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_semesterprep/course_history
+
+    Changes that can be undone.
+
+    Example context (json):
+    {
+        "courseid": 5,
+        "empty": false,
+        "keep": "Entries are kept for 365 days.",
+        "entries": [
+            {
+                "id": 7,
+                "action": "Dates moved",
+                "count": "12 values changed",
+                "who": "Ann Lee",
+                "when": "4/01/27, 09:00",
+                "restored": "",
+                "details": [
+                    "Essay 1"
+                ]
+            }
+        ]
+    }
+}}
+<div class="semprep" data-region="semprep-history" data-courseid="{{courseid}}">
+    <div class="semprep-message" data-region="semprep-message" role="status"></div>
+    <h2>{{#str}}history_title, tool_semesterprep{{/str}}</h2>
+    <p class="semprep-soft">{{#str}}history_intro, tool_semesterprep{{/str}} {{keep}}</p>
+    {{#empty}}<p>{{#str}}history_empty, tool_semesterprep{{/str}}</p>{{/empty}}
+    {{#entries}}
+        <section class="semprep-entry" aria-labelledby="semprep-entry-{{id}}">
+            <div>
+                <h3 id="semprep-entry-{{id}}">{{action}}</h3>
+                <p>{{count}} &middot; {{who}} &middot; {{when}}</p>
+                <ul class="semprep-names">{{#details}}<li>{{.}}</li>{{/details}}</ul>
+            </div>
+            {{#restored}}<span class="semprep-status semprep-status-none">{{restored}}</span>{{/restored}}
+            {{^restored}}
+                <button type="button" class="btn btn-secondary" data-action="semprep-undo" data-id="{{id}}" aria-describedby="semprep-entry-{{id}}" data-ready disabled>{{#str}}undo, tool_semesterprep{{/str}}</button>
+            {{/restored}}
+        </section>
+    {{/entries}}
+</div>
+{{#js}}
+    require(['tool_semesterprep/history'], (history) => history.init());
+{{/js}}

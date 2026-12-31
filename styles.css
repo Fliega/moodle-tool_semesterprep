@@ -1,0 +1,611 @@
+/* Styles of Semester Prep. Colours come from the theme, with a fallback for Moodle 4.5, so that dark mode works. */
+.semprep {
+    --semprep-border: var(--bs-border-color, #dee2e6);
+    --semprep-soft: var(--bs-secondary-color, #5b636a);
+    --semprep-surface: var(--bs-body-bg, #fff);
+    --semprep-tint: var(--bs-tertiary-bg, #f8f9fa);
+    --semprep-good: var(--bs-success-text-emphasis, #0a3622);
+    --semprep-good-tint: var(--bs-success-bg-subtle, #d1e7dd);
+    --semprep-bad: var(--bs-danger-text-emphasis, #58151c);
+    --semprep-bad-tint: var(--bs-danger-bg-subtle, #f8d7da);
+    --semprep-wait: var(--bs-warning-text-emphasis, #664d03);
+    --semprep-wait-tint: var(--bs-warning-bg-subtle, #fff3cd);
+    --semprep-accent: var(--bs-primary, #0f6cbf);
+
+    position: relative;
+}
+
+/* Missing in the theme of Moodle 4.5. */
+:where(.semprep) .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+:where(.semprep) .text-decoration-underline {
+    text-decoration: underline;
+}
+
+.semprep [hidden] {
+    display: none;
+}
+
+.semprep h2 {
+    font-size: 1.5rem;
+}
+
+.semprep h3 {
+    margin-top: 1.5rem;
+    font-size: 1.15rem;
+}
+
+.semprep-soft {
+    color: var(--semprep-soft);
+}
+
+.semprep-lead {
+    max-width: 48rem;
+    font-size: 1.1rem;
+}
+
+.semprep-tabs {
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--semprep-border);
+}
+
+.semprep-tabs-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.semprep-tabs .semprep-tabs-list .semprep-tab {
+    display: block;
+    padding: 0.5rem 0.9rem;
+    border-bottom: 3px solid transparent;
+    color: inherit;
+    text-decoration: none;
+}
+
+.semprep-tabs .semprep-tabs-list .semprep-tab:hover {
+    border-bottom-color: var(--semprep-border);
+}
+
+.semprep-tabs .semprep-tabs-list .semprep-tab-active {
+    border-bottom-color: var(--semprep-accent);
+    font-weight: 600;
+}
+
+.semprep-head,
+.semprep-bar,
+.semprep-entry,
+.semprep-actions,
+.semprep-choice-row,
+.semprep-save {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+}
+
+.semprep-head,
+.semprep-entry {
+    justify-content: space-between;
+}
+
+.semprep-bar {
+    align-items: flex-end;
+    margin: 1rem 0;
+}
+
+.semprep-bar .form-control {
+    width: auto;
+    max-width: 100%;
+}
+
+.semprep-bar .semprep-check {
+    padding: 0.4rem 0;
+}
+
+.semprep-check {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: flex-start;
+    min-height: 1.5rem;
+    margin: 0;
+    font-weight: inherit;
+}
+
+.semprep-check input {
+    flex: none;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin: 0.2rem 0 0;
+}
+
+.semprep .semprep-number {
+    width: 7.5rem;
+}
+
+.semprep-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    justify-items: start;
+    margin: 1rem 0;
+    padding: 1rem;
+    border: 1px solid var(--semprep-border);
+    border-radius: 0.5rem;
+    background: var(--semprep-tint);
+}
+
+.semprep-panel > * {
+    max-width: 100%;
+}
+
+.semprep-panel textarea {
+    width: 40rem;
+    max-width: 100%;
+}
+
+.semprep-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.5rem;
+    align-items: flex-start;
+}
+
+.semprep-choice {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.semprep-choice legend {
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.semprep-choice-row {
+    margin-bottom: 0.5rem;
+}
+
+.semprep-choice-row .form-control {
+    width: auto;
+}
+
+.semprep-choice-row .semprep-check {
+    min-width: 13rem;
+}
+
+.semprep-choice-row .semprep-number {
+    width: 7.5rem;
+}
+
+/* Overview. */
+.semprep-hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    align-items: center;
+    padding: 1.25rem;
+    border: 1px solid var(--semprep-border);
+    border-radius: 0.5rem;
+    background: var(--semprep-surface);
+}
+
+.semprep-hero-text {
+    flex: 1 1 18rem;
+}
+
+.semprep-hero-text p:last-child {
+    margin-bottom: 0;
+}
+
+.semprep-score {
+    position: relative;
+    flex: none;
+    width: 9rem;
+    height: 9rem;
+}
+
+.semprep-ring {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.semprep-ring circle {
+    fill: none;
+    stroke-width: 3;
+}
+
+.semprep-ring-track {
+    stroke: var(--semprep-border);
+}
+
+.semprep-good .semprep-ring-value {
+    stroke: #2f855a;
+}
+
+.semprep-bad .semprep-ring-value {
+    stroke: #c0392b;
+}
+
+.semprep-score-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.semprep-score-number {
+    font-size: 1.5rem;
+}
+
+.semprep-rule {
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--semprep-border);
+    border-radius: 0.5rem;
+    background: var(--semprep-surface);
+    scroll-margin-top: 5rem;
+}
+
+.semprep-rule summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+    padding: 0.6rem 0.9rem;
+    cursor: pointer;
+}
+
+.semprep-rule summary::before {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: solid currentcolor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+}
+
+.semprep-rule[open] summary::before {
+    transform: rotate(45deg);
+}
+
+.semprep-rule-name {
+    flex: 1 1 10rem;
+    font-weight: 600;
+}
+
+.semprep-rule-body {
+    padding: 0 0.9rem 0.9rem;
+}
+
+.semprep-findings {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.semprep-findings li {
+    padding: 0.4rem 0;
+    border-top: 1px solid var(--semprep-border);
+    overflow-wrap: anywhere;
+}
+
+.semprep-finding-text {
+    display: block;
+}
+
+.semprep-status,
+.semprep-tag {
+    display: inline-block;
+    padding: 0.1rem 0.6rem;
+    border-radius: 1rem;
+    background: var(--semprep-tint);
+    color: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.semprep-status-none {
+    border: 1px solid var(--semprep-border);
+}
+
+.semprep-status-pass {
+    background: var(--semprep-good-tint);
+    color: var(--semprep-good);
+}
+
+.semprep-status-fail {
+    background: var(--semprep-bad-tint);
+    color: var(--semprep-bad);
+}
+
+.semprep-status-wait,
+.semprep-tag {
+    background: var(--semprep-wait-tint);
+    color: var(--semprep-wait);
+}
+
+.semprep-tag-warning {
+    background: var(--semprep-bad-tint);
+    color: var(--semprep-bad);
+}
+
+/* Messages. */
+.semprep-message:empty {
+    display: none;
+}
+
+.semprep-message,
+.semprep-error,
+.semprep-warning {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--semprep-good-tint);
+    color: var(--semprep-good);
+    scroll-margin-top: 5rem;
+}
+
+.semprep-error {
+    background: var(--semprep-bad-tint);
+    color: var(--semprep-bad);
+}
+
+.semprep-warning {
+    background: var(--semprep-wait-tint);
+    color: var(--semprep-wait);
+}
+
+.semprep-note {
+    margin: 1.5rem 0 0.5rem;
+    color: var(--semprep-soft);
+    font-size: 0.875rem;
+}
+
+/* Tables: on a phone each row becomes a card. */
+.semprep-table {
+    width: 100%;
+    margin-bottom: 1rem;
+    border: 0;
+    border-collapse: collapse;
+}
+
+.semprep-table th,
+.semprep-table td {
+    padding: 0.5rem 0.75rem;
+    border: solid var(--semprep-border);
+    border-width: 0 0 1px;
+    text-align: start;
+    vertical-align: top;
+}
+
+.semprep-table tbody th {
+    font-weight: inherit;
+    overflow-wrap: anywhere;
+}
+
+.semprep-table .semprep-group th {
+    padding-top: 1rem;
+    font-weight: 600;
+}
+
+/* A field in focus must not end up behind the bar for saving. */
+.semprep-matrix .form-control,
+.semprep-weights .form-control {
+    scroll-margin-block: 5rem;
+}
+
+/* Selects of Moodle 4.5 are too narrow for their own arrow. */
+.semprep-matrix select.form-control {
+    width: auto;
+    min-width: 100%;
+    padding-inline-end: 2.25rem;
+}
+
+/* With both drawers open there is not enough room for all columns. */
+.semprep-scroll {
+    overflow-x: auto;
+}
+
+.semprep-weight {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.semprep-type,
+.semprep-reason {
+    display: block;
+    font-size: 0.875rem;
+}
+
+.semprep-changed {
+    outline: 2px solid var(--semprep-accent);
+    outline-offset: 1px;
+}
+
+.semprep-refused {
+    outline: 2px solid #c0392b;
+    outline-offset: 1px;
+}
+
+.semprep-problem {
+    display: block;
+    color: var(--semprep-bad);
+    font-size: 0.875rem;
+}
+
+.semprep-save {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--semprep-border);
+    border-radius: 0.5rem;
+    background: var(--semprep-surface);
+}
+
+/* History and lists. */
+.semprep-entry {
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--semprep-border);
+    border-radius: 0.5rem;
+    background: var(--semprep-surface);
+}
+
+.semprep-entry > div {
+    flex: 1 1 16rem;
+}
+
+.semprep-entry h3 {
+    margin-top: 0;
+}
+
+.semprep-entry p {
+    margin-bottom: 0.25rem;
+}
+
+.semprep-preview {
+    scroll-margin-top: 5rem;
+}
+
+.semprep-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.semprep-names li {
+    padding: 0 0.5rem;
+    border: 1px solid var(--semprep-border);
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+/* Support page. */
+.semprep-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+    margin: 1.25rem 0;
+}
+
+.semprep-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+    padding: 1rem;
+    border: 1px solid var(--semprep-border);
+    border-radius: 0.5rem;
+    background: var(--semprep-surface);
+}
+
+.semprep-card h3 {
+    margin: 0;
+}
+
+.semprep-card p {
+    flex: 1;
+    margin: 0;
+}
+
+@media (min-width: 992px) {
+    .semprep-matrix th:first-child,
+    .semprep-rules th:first-child {
+        width: 34%;
+        min-width: 10rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .semprep-table thead {
+        display: block;
+    }
+
+    .semprep-table thead th {
+        display: none;
+        border: 0;
+    }
+
+    /* The box that selects all rows stays reachable. */
+    .semprep-table thead th:has(input) {
+        display: block;
+    }
+
+    .semprep-table,
+    .semprep-table tbody,
+    .semprep-table tr,
+    .semprep-table tbody th,
+    .semprep-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .semprep-table tr {
+        border: 0;
+    }
+
+    .semprep-table tbody tr {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid var(--semprep-border);
+    }
+
+    .semprep-table thead th,
+    .semprep-table tbody th,
+    .semprep-table td {
+        padding: 0.25rem 0;
+        border: 0;
+    }
+
+    .semprep-scroll {
+        overflow-x: visible;
+    }
+
+    .semprep-table td[data-label] {
+        display: grid;
+        grid-template-columns: 8rem minmax(0, 1fr);
+        gap: 0.5rem;
+        align-items: start;
+    }
+
+    .semprep-table td[data-label]::before {
+        content: attr(data-label);
+        color: var(--semprep-soft);
+        font-size: 0.875rem;
+    }
+
+    .semprep .semprep-table td .form-control {
+        width: 100%;
+    }
+
+    .semprep-bar > div,
+    .semprep-bar .form-control,
+    .semprep-fields > div,
+    .semprep-fields .form-control {
+        width: 100%;
+    }
+}

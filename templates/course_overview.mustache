@@ -1,0 +1,187 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_semesterprep/course_overview
+
+    Overview of a course: score, next step and findings.
+
+    Example context (json):
+    {
+        "courseid": 5,
+        "hasprofiles": true,
+        "profiles": [
+            {
+                "id": 1,
+                "name": "Standard course",
+                "selected": true
+            }
+        ],
+        "startdate": "11 January 2027",
+        "hasaudit": true,
+        "running": false,
+        "lost": false,
+        "preliminary": false,
+        "hasscore": true,
+        "score": "72.5",
+        "dash": "72.5",
+        "minscore": 80,
+        "ready": false,
+        "checkedat": "4/01/27, 09:00",
+        "next": {
+            "text": "Repair this first: Broken links",
+            "url": "#semprep-rule-brokenlinks",
+            "label": "Show"
+        },
+        "areas": [
+            {
+                "name": "Links",
+                "rules": [
+                    {
+                        "key": "brokenlinks",
+                        "name": "Broken links",
+                        "description": "Every address must work.",
+                        "weight": 5,
+                        "pass": false,
+                        "fail": true,
+                        "pending": false,
+                        "none": false,
+                        "waiting": "",
+                        "count": "1 finding",
+                        "checked": "12 checked",
+                        "tolerated": "",
+                        "findings": [
+                            {
+                                "place": "Essay 1",
+                                "text": "Image without description: map.png",
+                                "url": "#"
+                            }
+                        ],
+                        "notes": [],
+                        "hasnotes": false,
+                        "more": ""
+                    }
+                ]
+            }
+        ],
+        "note": {
+            "text": "Need custom rules?",
+            "url": "#"
+        }
+    }
+}}
+<div class="semprep" data-region="semprep-audit" data-courseid="{{courseid}}" data-running="{{#running}}1{{/running}}">
+    <div class="semprep-message" data-region="semprep-message" role="status"></div>
+    <div class="semprep-hero">
+        {{#hasaudit}}
+            <div class="semprep-score {{#ready}}semprep-good{{/ready}}{{^ready}}semprep-bad{{/ready}}">
+                <svg class="semprep-ring" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+                    <circle class="semprep-ring-track" cx="18" cy="18" r="15.9155"></circle>
+                    <circle class="semprep-ring-value" cx="18" cy="18" r="15.9155" stroke-dasharray="{{dash}} 100"></circle>
+                </svg>
+                <div class="semprep-score-text">
+                    <strong class="semprep-score-number">{{score}}{{#hasscore}} %{{/hasscore}}</strong>
+                    <span class="semprep-soft">{{#str}}score, tool_semesterprep{{/str}}</span>
+                </div>
+            </div>
+        {{/hasaudit}}
+        <div class="semprep-hero-text">
+            <h2>
+                {{^hasaudit}}{{#str}}notchecked, tool_semesterprep{{/str}}{{/hasaudit}}
+                {{#hasaudit}}
+                    {{#hasscore}}{{#ready}}{{#str}}ready, tool_semesterprep{{/str}}{{/ready}}{{^ready}}{{#str}}notready, tool_semesterprep{{/str}}{{/ready}}{{/hasscore}}
+                    {{^hasscore}}{{#str}}noscore, tool_semesterprep{{/str}}{{/hasscore}}
+                {{/hasaudit}}
+            </h2>
+            <p class="semprep-soft">
+                {{#str}}startdate, moodle{{/str}}: {{startdate}}
+                {{#hasaudit}}
+                    &middot; {{#str}}needed, tool_semesterprep, {{minscore}}{{/str}}
+                    &middot; {{#str}}checkedat, tool_semesterprep, {{checkedat}}{{/str}}
+                {{/hasaudit}}
+            </p>
+            {{#running}}<p>{{#str}}running, tool_semesterprep{{/str}}</p>{{/running}}
+            {{#lost}}<p>{{#str}}lost, tool_semesterprep{{/str}}</p>{{/lost}}
+            {{#next}}
+                <p class="semprep-next">
+                    <strong>{{#str}}nextstep, tool_semesterprep{{/str}}:</strong> {{text}}
+                    {{#url}}<a class="text-decoration-underline" href="{{url}}">{{label}}</a>{{/url}}
+                </p>
+            {{/next}}
+        </div>
+    </div>
+    {{#hasprofiles}}
+        <form class="semprep-bar" data-region="semprep-audit-form">
+            <div>
+                <label for="semprep-profile">{{#str}}profile, tool_semesterprep{{/str}}</label>
+                <select id="semprep-profile" class="form-control form-select">
+                    {{#profiles}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/profiles}}
+                </select>
+            </div>
+            {{#hasaudit}}
+                <label class="semprep-check"><input type="checkbox" id="semprep-again"> {{#str}}checkagain, tool_semesterprep{{/str}}</label>
+            {{/hasaudit}}
+            <button type="submit" class="btn btn-primary" data-ready disabled>{{#str}}checknow, tool_semesterprep{{/str}}</button>
+        </form>
+    {{/hasprofiles}}
+    {{^hasprofiles}}
+        <p class="semprep-warning">{{#str}}error_noprofile, tool_semesterprep{{/str}}</p>
+    {{/hasprofiles}}
+    {{#areas}}
+        <section class="semprep-area">
+            <h3>{{name}}</h3>
+            {{#rules}}
+                <details class="semprep-rule" id="semprep-rule-{{key}}">
+                    <summary>
+                        <span class="semprep-status {{#pass}}semprep-status-pass{{/pass}}{{#fail}}semprep-status-fail{{/fail}}{{#pending}}semprep-status-wait{{/pending}}{{#none}}semprep-status-none{{/none}}">
+                            {{#pass}}{{#str}}status_pass, tool_semesterprep{{/str}}{{/pass}}{{#fail}}{{count}}{{/fail}}{{#pending}}{{#str}}status_pending, tool_semesterprep{{/str}}{{/pending}}{{#none}}{{#str}}status_none, tool_semesterprep{{/str}}{{/none}}
+                        </span>
+                        <span class="semprep-rule-name">{{name}}</span>
+                        <span class="semprep-soft semprep-rule-weight">{{#str}}weightof, tool_semesterprep, {{weight}}{{/str}}</span>
+                    </summary>
+                    <div class="semprep-rule-body">
+                        <p class="semprep-soft">{{description}} {{checked}} {{tolerated}} {{waiting}}</p>
+                        <ul class="semprep-findings">
+                            {{#findings}}
+                                <li>
+                                    {{#url}}<a href="{{url}}">{{place}}</a>{{/url}}{{^url}}<strong>{{place}}</strong>{{/url}}
+                                    <span class="semprep-finding-text">{{text}}</span>
+                                </li>
+                            {{/findings}}
+                            {{#more}}<li>{{more}}</li>{{/more}}
+                            {{^findings}}<li class="semprep-soft">{{#str}}nofindings, tool_semesterprep{{/str}}</li>{{/findings}}
+                        </ul>
+                        {{#hasnotes}}
+                            <p class="semprep-soft">{{#str}}notes, tool_semesterprep{{/str}}</p>
+                            <ul class="semprep-findings">
+                                {{#notes}}
+                                    <li>
+                                        {{#url}}<a href="{{url}}">{{place}}</a>{{/url}}{{^url}}<strong>{{place}}</strong>{{/url}}
+                                        <span class="semprep-finding-text">{{text}}</span>
+                                    </li>
+                                {{/notes}}
+                            </ul>
+                        {{/hasnotes}}
+                    </div>
+                </details>
+            {{/rules}}
+        </section>
+    {{/areas}}
+    {{#note}}{{> tool_semesterprep/support_note }}{{/note}}
+</div>
+{{#js}}
+    require(['tool_semesterprep/audit'], (audit) => audit.init());
+{{/js}}

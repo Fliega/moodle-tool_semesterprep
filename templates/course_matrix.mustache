@@ -1,0 +1,186 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_semesterprep/course_matrix
+
+    Settings of all activities in one table.
+
+    Example context (json):
+    {
+        "courseid": 5,
+        "empty": false,
+        "hasweights": true,
+        "fills": [
+            {
+                "name": "Visibility",
+                "options": [
+                    {
+                        "value": "visible:show",
+                        "name": "Shown"
+                    }
+                ]
+            }
+        ],
+        "rows": [
+            {
+                "id": 3,
+                "name": "Essay 1",
+                "type": "Assignment",
+                "url": "#",
+                "cells": [
+                    {
+                        "field": "visible",
+                        "label": "Visibility",
+                        "value": "show",
+                        "text": "Shown",
+                        "isnumber": false,
+                        "locked": false,
+                        "reason": "",
+                        "blank": false,
+                        "options": [
+                            {
+                                "value": "show",
+                                "name": "Shown",
+                                "selected": true
+                            }
+                        ]
+                    }
+                ]
+            }
+        ],
+        "weights": [
+            {
+                "id": 9,
+                "name": "Homework",
+                "weight": "40",
+                "natural": true,
+                "locked": false
+            }
+        ]
+    }
+}}
+<div class="semprep" data-region="semprep-matrix" data-courseid="{{courseid}}">
+    <div class="semprep-message" data-region="semprep-message" role="status"></div>
+    <h2>{{#str}}matrix_title, tool_semesterprep{{/str}}</h2>
+    <p class="semprep-soft">{{#str}}matrix_intro, tool_semesterprep{{/str}}</p>
+    {{#empty}}<p>{{#str}}matrix_empty, tool_semesterprep{{/str}}</p>{{/empty}}
+    {{^empty}}
+        <div class="semprep-bar">
+            <div>
+                <label for="semprep-search">{{#str}}matrix_search, tool_semesterprep{{/str}}</label>
+                <input type="search" id="semprep-search" class="form-control" autocomplete="off">
+            </div>
+            <div>
+                <label for="semprep-fill">{{#str}}matrix_fill, tool_semesterprep{{/str}}</label>
+                <select id="semprep-fill" class="form-control form-select">
+                    <option value="">{{#str}}choosedots, moodle{{/str}}</option>
+                    {{#fills}}
+                        <optgroup label="{{name}}">
+                            {{#options}}<option value="{{value}}">{{name}}</option>{{/options}}
+                        </optgroup>
+                    {{/fills}}
+                    <option value="maxgrade">{{#str}}column_maxgrade, tool_semesterprep{{/str}}</option>
+                </select>
+            </div>
+            <div data-region="semprep-fill-number" hidden>
+                <label for="semprep-fill-value">{{#str}}column_maxgrade, tool_semesterprep{{/str}}</label>
+                <input type="number" id="semprep-fill-value" class="form-control semprep-number" min="0.01" max="100000" step="any">
+            </div>
+            <button type="button" class="btn btn-secondary" data-action="semprep-fill" data-ready disabled>{{#str}}matrix_apply, tool_semesterprep{{/str}}</button>
+        </div>
+        <div class="semprep-scroll">
+        <table class="table-reboot semprep-table semprep-matrix">
+            <caption class="visually-hidden">{{#str}}matrix_title, tool_semesterprep{{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col"><label class="semprep-check"><input type="checkbox" data-action="semprep-all"> {{#str}}activity, moodle{{/str}}</label></th>
+                    <th scope="col">{{#str}}column_visible, tool_semesterprep{{/str}}</th>
+                    <th scope="col">{{#str}}column_completion, tool_semesterprep{{/str}}</th>
+                    <th scope="col">{{#str}}column_late, tool_semesterprep{{/str}}</th>
+                    <th scope="col">{{#str}}column_maxgrade, tool_semesterprep{{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                    <tr data-cmid="{{id}}">
+                        <th scope="row">
+                            <span class="semprep-check">
+                                <input type="checkbox" id="semprep-row-{{id}}" data-action="semprep-row">
+                                <label class="visually-hidden" for="semprep-row-{{id}}">{{#str}}select, moodle{{/str}} {{name}}</label>
+                                <span><a href="{{url}}">{{name}}</a><span class="semprep-soft semprep-type">{{type}}</span></span>
+                            </span>
+                        </th>
+                        {{#cells}}
+                            <td data-label="{{label}}">
+                                {{#locked}}
+                                    <span class="semprep-locked">{{text}}{{#blank}}<span aria-hidden="true">&ndash;</span>{{/blank}}<span class="{{#blank}}visually-hidden{{/blank}}{{^blank}}semprep-soft semprep-reason{{/blank}}">{{reason}}</span></span>
+                                {{/locked}}
+                                {{^locked}}
+                                    <label class="visually-hidden" for="semprep-{{field}}-{{id}}">{{label}}: {{name}}</label>
+                                    {{#isnumber}}
+                                        <input type="number" id="semprep-{{field}}-{{id}}" class="form-control semprep-number" data-field="{{field}}" data-old="{{value}}" value="{{value}}" min="0.01" max="100000" step="any">
+                                    {{/isnumber}}
+                                    {{^isnumber}}
+                                        <select id="semprep-{{field}}-{{id}}" class="form-control form-select" data-field="{{field}}" data-old="{{value}}">
+                                            {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/options}}
+                                        </select>
+                                    {{/isnumber}}
+                                {{/locked}}
+                            </td>
+                        {{/cells}}
+                    </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+        </div>
+    {{/empty}}
+    {{#hasweights}}
+        <h3>{{#str}}weights_title, tool_semesterprep{{/str}}</h3>
+        <p class="semprep-soft">{{#str}}weights_intro, tool_semesterprep{{/str}}</p>
+        <table class="table-reboot semprep-table semprep-weights">
+            <caption class="visually-hidden">{{#str}}weights_title, tool_semesterprep{{/str}}</caption>
+            <thead>
+                <tr><th scope="col">{{#str}}gradecategory, grades{{/str}}</th><th scope="col">{{#str}}column_weight, tool_semesterprep{{/str}}</th></tr>
+            </thead>
+            <tbody>
+                {{#weights}}
+                    <tr>
+                        <th scope="row">{{name}}</th>
+                        <td data-label="{{#str}}column_weight, tool_semesterprep{{/str}}">
+                            {{#locked}}<span class="semprep-locked">{{weight}}{{#natural}} %{{/natural}}<span class="semprep-soft semprep-reason">{{#str}}lock_gradelocked, tool_semesterprep{{/str}}</span></span>{{/locked}}
+                            {{^locked}}
+                                <span class="semprep-weight">
+                                    <label class="visually-hidden" for="semprep-weight-{{id}}">{{#str}}column_weight, tool_semesterprep{{/str}}: {{name}}</label>
+                                    <input type="number" id="semprep-weight-{{id}}" class="form-control semprep-number" data-weight="{{id}}" data-old="{{weight}}" value="{{weight}}" min="0" step="any"{{#natural}} max="100"{{/natural}}>
+                                    {{#natural}}%{{/natural}}
+                                </span>
+                            {{/locked}}
+                        </td>
+                    </tr>
+                {{/weights}}
+            </tbody>
+        </table>
+    {{/hasweights}}
+    <div class="semprep-save" data-region="semprep-save" hidden>
+        <span data-region="semprep-count" aria-live="polite"></span>
+        <button type="button" class="btn btn-primary" data-action="semprep-save">{{#str}}savechanges, moodle{{/str}}</button>
+        <button type="button" class="btn btn-secondary" data-action="semprep-discard">{{#str}}matrix_discard, tool_semesterprep{{/str}}</button>
+    </div>
+</div>
+{{#js}}
+    require(['tool_semesterprep/matrix'], (matrix) => matrix.init());
+{{/js}}

@@ -1,0 +1,64 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_semesterprep/support
+
+    Support page: requests, planned work and sponsoring.
+
+    Example context (json):
+    {
+        "project": "https://github.com/",
+        "releases": "https://github.com/",
+        "feature": "https://github.com/",
+        "integration": "https://github.com/",
+        "bug": "https://github.com/",
+        "sponsors": "https://github.com/"
+    }
+}}
+<div class="semprep">
+    <h2>{{#str}}support_title, tool_semesterprep{{/str}}</h2>
+    <p class="semprep-lead">{{#str}}support_note_general, tool_semesterprep{{/str}}</p>
+    <div class="semprep-cards">
+        <section class="semprep-card" aria-labelledby="semprep-support-integration">
+            <h3 id="semprep-support-integration">{{#str}}support_integration, tool_semesterprep{{/str}}</h3>
+            <p>{{#str}}support_integration_desc, tool_semesterprep{{/str}}</p>
+            <a class="btn btn-primary" href="{{integration}}" target="_blank" rel="noopener noreferrer">{{#str}}support_integration_open, tool_semesterprep{{/str}}</a>
+        </section>
+        <section class="semprep-card" aria-labelledby="semprep-support-feature">
+            <h3 id="semprep-support-feature">{{#str}}support_feature, tool_semesterprep{{/str}}</h3>
+            <p>{{#str}}support_feature_desc, tool_semesterprep{{/str}}</p>
+            <a class="btn btn-secondary" href="{{feature}}" target="_blank" rel="noopener noreferrer">{{#str}}support_feature_open, tool_semesterprep{{/str}}</a>
+        </section>
+        <section class="semprep-card" aria-labelledby="semprep-support-bug">
+            <h3 id="semprep-support-bug">{{#str}}support_bug, tool_semesterprep{{/str}}</h3>
+            <p>{{#str}}support_bug_desc, tool_semesterprep{{/str}}</p>
+            <a class="btn btn-secondary" href="{{bug}}" target="_blank" rel="noopener noreferrer">{{#str}}support_bug_open, tool_semesterprep{{/str}}</a>
+        </section>
+        <section class="semprep-card" aria-labelledby="semprep-support-roadmap">
+            <h3 id="semprep-support-roadmap">{{#str}}support_roadmap, tool_semesterprep{{/str}}</h3>
+            <p>{{#str}}support_roadmap_desc, tool_semesterprep{{/str}}</p>
+            <a class="btn btn-secondary" href="{{project}}/issues" target="_blank" rel="noopener noreferrer">{{#str}}support_roadmap_open, tool_semesterprep{{/str}}</a>
+            <a class="btn btn-secondary" href="{{releases}}" target="_blank" rel="noopener noreferrer">{{#str}}support_releases_open, tool_semesterprep{{/str}}</a>
+        </section>
+        <section class="semprep-card" aria-labelledby="semprep-support-sponsor">
+            <h3 id="semprep-support-sponsor">{{#str}}support_sponsor, tool_semesterprep{{/str}}</h3>
+            <p>{{#str}}support_sponsor_desc, tool_semesterprep{{/str}}</p>
+            <a class="btn btn-secondary" href="{{sponsors}}" target="_blank" rel="noopener noreferrer">{{#str}}support_sponsor_open, tool_semesterprep{{/str}}</a>
+        </section>
+    </div>
+    <p class="semprep-soft">{{#str}}support_privacy, tool_semesterprep{{/str}}</p>
+</div>

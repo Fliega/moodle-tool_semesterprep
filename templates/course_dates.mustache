@@ -1,0 +1,169 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_semesterprep/course_dates
+
+    Form for new dates and their preview.
+
+    Example context (json):
+    {
+        "courseid": 5,
+        "action": "#",
+        "startday": "2026-09-07",
+        "startdate": "7 September 2026",
+        "newstart": "2027-01-11",
+        "days": "",
+        "byoffset": false,
+        "weeks": false,
+        "hascalendars": true,
+        "calendars": [
+            {
+                "id": 1,
+                "name": "Spring 2027",
+                "selected": true,
+                "start": "2027-01-11"
+            }
+        ],
+        "modes": [
+            {
+                "value": "sameweekday",
+                "name": "Same weekday after the break",
+                "selected": true
+            }
+        ],
+        "error": "",
+        "managecalendars": "#",
+        "preview": {
+            "groups": [
+                {
+                    "name": "Essay 1",
+                    "rows": [
+                        {
+                            "key": "cm:3:duedate",
+                            "label": "Due date",
+                            "old": "Monday, 5 October 2026, 23:59",
+                            "new": "Monday, 8 February 2027, 23:59",
+                            "break": "",
+                            "moved": false,
+                            "afterterm": false
+                        }
+                    ]
+                }
+            ],
+            "hash": "a1",
+            "newstart": "2027-01-11",
+            "shift": 126,
+            "calendarid": 1,
+            "mode": "sameweekday",
+            "summary": "1 date moves by +126 days.",
+            "movedtext": "",
+            "warnings": [],
+            "empty": false
+        }
+    }
+}}
+<div class="semprep" data-region="semprep-dates" data-courseid="{{courseid}}">
+    <div class="semprep-message" data-region="semprep-message" role="status"></div>
+    <h2>{{#str}}dates_title, tool_semesterprep{{/str}}</h2>
+    <p class="semprep-soft">{{#str}}dates_intro, tool_semesterprep, {{startdate}}{{/str}}</p>
+    {{#error}}<div class="semprep-error" role="alert">{{error}}</div>{{/error}}
+    <form method="get" action="{{action}}" class="semprep-panel" data-region="semprep-dates-form">
+        <input type="hidden" name="id" value="{{courseid}}">
+        <input type="hidden" name="tab" value="dates">
+        <input type="hidden" name="preview" value="1">
+        <fieldset class="semprep-choice">
+            <legend>{{#str}}dates_how, tool_semesterprep{{/str}}</legend>
+            <div class="semprep-choice-row">
+                <label class="semprep-check"><input type="radio" name="by" value="start"{{^byoffset}} checked{{/byoffset}}> {{#str}}dates_bystart, tool_semesterprep{{/str}}</label>
+                <label class="visually-hidden" for="semprep-newstart">{{#str}}dates_newstart, tool_semesterprep{{/str}}</label>
+                <input type="date" id="semprep-newstart" name="newstart" class="form-control" value="{{newstart}}">
+            </div>
+            <div class="semprep-choice-row">
+                <label class="semprep-check"><input type="radio" name="by" value="offset"{{#byoffset}} checked{{/byoffset}}> {{#str}}dates_byoffset, tool_semesterprep{{/str}}</label>
+                <label class="visually-hidden" for="semprep-days">{{#str}}dates_number, tool_semesterprep{{/str}}</label>
+                <input type="number" id="semprep-days" name="days" class="form-control semprep-number" value="{{days}}" min="-3660" max="3660">
+                <label class="visually-hidden" for="semprep-unit">{{#str}}dates_unit, tool_semesterprep{{/str}}</label>
+                <select id="semprep-unit" name="unit" class="form-control form-select">
+                    <option value="days">{{#str}}days, moodle{{/str}}</option>
+                    <option value="weeks"{{#weeks}} selected{{/weeks}}>{{#str}}weeks, moodle{{/str}}</option>
+                </select>
+            </div>
+        </fieldset>
+        <div class="semprep-fields">
+            <div>
+                <label for="semprep-calendar">{{#str}}calendar, tool_semesterprep{{/str}}</label>
+                <select id="semprep-calendar" name="calendarid" class="form-control form-select">
+                    <option value="0">{{#str}}calendar_none, tool_semesterprep{{/str}}</option>
+                    {{#calendars}}<option value="{{id}}" data-start="{{start}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/calendars}}
+                </select>
+                {{#managecalendars}}<a class="text-decoration-underline" href="{{managecalendars}}">{{#str}}calendars_manage, tool_semesterprep{{/str}}</a>{{/managecalendars}}
+            </div>
+            <div>
+                <label for="semprep-mode">{{#str}}mode, tool_semesterprep{{/str}}</label>
+                <select id="semprep-mode" name="mode" class="form-control form-select">
+                    {{#modes}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/modes}}
+                </select>
+            </div>
+        </div>
+        <button type="submit" class="btn {{#preview}}btn-secondary{{/preview}}{{^preview}}btn-primary{{/preview}}">{{#str}}dates_preview, tool_semesterprep{{/str}}</button>
+    </form>
+    {{#preview}}
+        <section class="semprep-preview" data-region="semprep-preview" data-hash="{{hash}}" data-newstart="{{newstart}}" data-days="{{shift}}" data-calendarid="{{calendarid}}" data-mode="{{mode}}">
+            <h3 id="semprep-preview">{{#str}}dates_previewtitle, tool_semesterprep{{/str}}</h3>
+            {{#empty}}<p>{{#str}}dates_empty, tool_semesterprep{{/str}}</p>{{/empty}}
+            {{^empty}}
+                <p>{{summary}} {{movedtext}}</p>
+                {{#warnings}}<p class="semprep-warning">{{.}}</p>{{/warnings}}
+                <div class="semprep-bar">
+                    <label class="semprep-check"><input type="checkbox" data-action="semprep-all" checked> {{#str}}dates_all, tool_semesterprep{{/str}}</label>
+                    <button type="button" class="btn btn-primary" data-action="semprep-apply" data-ready disabled>{{#str}}dates_apply, tool_semesterprep{{/str}}</button>
+                </div>
+                <table class="table-reboot semprep-table">
+                    <caption class="visually-hidden">{{#str}}dates_previewtitle, tool_semesterprep{{/str}}</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">{{#str}}dates_date, tool_semesterprep{{/str}}</th>
+                            <th scope="col">{{#str}}dates_old, tool_semesterprep{{/str}}</th>
+                            <th scope="col">{{#str}}dates_new, tool_semesterprep{{/str}}</th>
+                        </tr>
+                    </thead>
+                    {{#groups}}
+                        <tbody>
+                            <tr class="semprep-group"><th colspan="3" scope="rowgroup">{{name}}</th></tr>
+                            {{#rows}}
+                                <tr>
+                                    <td><label class="semprep-check"><input type="checkbox" data-key="{{key}}" checked> {{label}}</label></td>
+                                    <td data-label="{{#str}}dates_old, tool_semesterprep{{/str}}">{{old}}</td>
+                                    <td data-label="{{#str}}dates_new, tool_semesterprep{{/str}}">
+                                        <span>
+                                            <strong>{{new}}</strong>
+                                            {{#moved}}<span class="semprep-tag">{{break}}</span>{{/moved}}
+                                            {{#afterterm}}<span class="semprep-tag semprep-tag-warning">{{#str}}dates_afterterm, tool_semesterprep{{/str}}</span>{{/afterterm}}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {{/rows}}
+                        </tbody>
+                    {{/groups}}
+                </table>
+            {{/empty}}
+        </section>
+    {{/preview}}
+</div>
+{{#js}}
+    require(['tool_semesterprep/dates'], (dates) => dates.init());
+{{/js}}

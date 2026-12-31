@@ -1,0 +1,122 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_semesterprep/profile_form
+
+    Form for an audit profile.
+
+    Example context (json):
+    {
+        "action": "#",
+        "sesskey": "x",
+        "categoryid": 0,
+        "id": 1,
+        "name": "Standard course",
+        "description": "",
+        "minpassscore": 80,
+        "isdefault": true,
+        "error": "",
+        "cancel": "#",
+        "categories": [
+            {
+                "id": 0,
+                "name": "Whole site",
+                "selected": true
+            }
+        ],
+        "areas": [
+            {
+                "name": "Links",
+                "rules": [
+                    {
+                        "key": "brokenlinks",
+                        "name": "Broken links",
+                        "description": "Every address must work.",
+                        "enabled": 1,
+                        "weight": 5,
+                        "tolerance": 0
+                    }
+                ]
+            }
+        ]
+    }
+}}
+<form method="post" action="{{action}}" class="semprep">
+    <h2>{{#id}}{{#str}}profile_edit, tool_semesterprep{{/str}}{{/id}}{{^id}}{{#str}}profile_new, tool_semesterprep{{/str}}{{/id}}</h2>
+    {{#error}}<div class="semprep-error" role="alert">{{error}}</div>{{/error}}
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="categoryid" value="{{categoryid}}">
+    <input type="hidden" name="edit" value="{{id}}">
+    <input type="hidden" name="action" value="save">
+    <div class="semprep-panel">
+        <div class="semprep-fields">
+            <div>
+                <label for="semprep-name">{{#str}}name, moodle{{/str}}</label>
+                <input type="text" id="semprep-name" name="name" class="form-control" value="{{name}}" maxlength="255" required>
+            </div>
+            <div>
+                <label for="semprep-category">{{#str}}category, moodle{{/str}}</label>
+                <select id="semprep-category" name="category" class="form-control form-select">
+                    {{#categories}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/categories}}
+                </select>
+            </div>
+            <div>
+                <label for="semprep-minpassscore">{{#str}}minpassscore, tool_semesterprep{{/str}}</label>
+                <input type="number" id="semprep-minpassscore" name="minpassscore" class="form-control semprep-number" value="{{minpassscore}}" min="0" max="100" required>
+            </div>
+        </div>
+        <div>
+            <label for="semprep-description">{{#str}}description, moodle{{/str}}</label>
+            <textarea id="semprep-description" name="description" class="form-control" rows="2" maxlength="2000">{{description}}</textarea>
+        </div>
+        <label class="semprep-check"><input type="checkbox" name="isdefault" value="1"{{#isdefault}} checked{{/isdefault}}> {{#str}}profile_default, tool_semesterprep{{/str}}</label>
+    </div>
+    <p class="semprep-soft">{{#str}}profile_rules_intro, tool_semesterprep{{/str}}</p>
+    {{#areas}}
+        <h3>{{name}}</h3>
+        <table class="table-reboot semprep-table semprep-rules">
+            <caption class="visually-hidden">{{name}}</caption>
+            <thead>
+                <tr><th scope="col">{{#str}}export_rule, tool_semesterprep{{/str}}</th><th scope="col">{{#str}}weight, tool_semesterprep{{/str}}</th><th scope="col">{{#str}}tolerance, tool_semesterprep{{/str}}</th></tr>
+            </thead>
+            <tbody>
+                {{#rules}}
+                    <tr>
+                        <th scope="row">
+                            <span class="semprep-check">
+                                <input type="checkbox" id="semprep-enabled-{{key}}" name="enabled[{{key}}]" value="1"{{#enabled}} checked{{/enabled}}>
+                                <span><label for="semprep-enabled-{{key}}">{{name}}</label><span class="semprep-soft semprep-type">{{description}}</span></span>
+                            </span>
+                        </th>
+                        <td data-label="{{#str}}weight, tool_semesterprep{{/str}}">
+                            <label class="visually-hidden" for="semprep-weight-{{key}}">{{#str}}weight, tool_semesterprep{{/str}}: {{name}}</label>
+                            <input type="number" id="semprep-weight-{{key}}" name="weight[{{key}}]" class="form-control semprep-number" value="{{weight}}" min="1" max="100" required>
+                        </td>
+                        <td data-label="{{#str}}tolerance, tool_semesterprep{{/str}}">
+                            <label class="visually-hidden" for="semprep-tolerance-{{key}}">{{#str}}tolerance, tool_semesterprep{{/str}}: {{name}}</label>
+                            <input type="number" id="semprep-tolerance-{{key}}" name="tolerance[{{key}}]" class="form-control semprep-number" value="{{tolerance}}" min="0" max="9999" required>
+                        </td>
+                    </tr>
+                {{/rules}}
+            </tbody>
+        </table>
+    {{/areas}}
+    <div class="semprep-bar">
+        <button type="submit" class="btn btn-primary">{{#str}}savechanges, moodle{{/str}}</button>
+        <a class="btn btn-secondary" href="{{cancel}}">{{#str}}cancel, moodle{{/str}}</a>
+    </div>
+</form>
