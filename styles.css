@@ -1,4 +1,12 @@
-/* Styles of Semester Prep. Colours come from the theme, with a fallback for Moodle 4.5, so that dark mode works. */
+/**
+ * Styles of Semester Prep. Colours come from the theme, with a fallback for Moodle 4.5, so that dark mode works.
+ *
+ * @package    tool_semesterprep
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 .semprep {
     --semprep-border: var(--bs-border-color, #dee2e6);
     --semprep-soft: var(--bs-secondary-color, #5b636a);

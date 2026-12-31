@@ -174,6 +174,7 @@ The rights of Moodle count as well. Who may not hide an activity on the course p
 - Some sites refuse automatic requests. Links to them can be reported although they open in a browser, or are listed as not
   checked.
 - The accessibility rules find typical faults in texts. They do not replace an audit by a person.
+- Results of checks and the history of changes are not part of a course backup, because they belong to the course on this site.
 - The pages are made for the browser. The Moodle App does not show them.
 
 ## For developers
