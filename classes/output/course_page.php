@@ -430,7 +430,7 @@ class course_page {
      */
     private function option_name(string $field, string $value): string {
         if ($field === 'late' && is_numeric($value)) {
-            return get_string('cell_late_days', 'tool_semesterprep', $value);
+            return get_string($value === '1' ? 'cell_late_day' : 'cell_late_days', 'tool_semesterprep', $value);
         }
         return get_string("cell_{$field}_$value", 'tool_semesterprep');
     }

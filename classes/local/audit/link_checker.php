@@ -118,7 +118,7 @@ class link_checker {
             return;
         }
         $path = $this->own_path($url, $CFG->wwwroot);
-        if (!isset($this->links[$url]) && $path === null && count($this->links) >= self::MAX_LINKS) {
+        if (!isset($this->links[$url]) && count($this->links) >= self::MAX_LINKS) {
             return;
         }
         if (!isset($this->links[$url])) {
@@ -364,7 +364,9 @@ class link_checker {
     private function store(string $url, array $result): void {
         global $DB;
         $row = (object) [
-            'urlhash' => sha1($url), 'state' => $result[0], 'httpcode' => $result[1], 'target' => $result[2],
+            'urlhash' => sha1($url), 'state' => $result[0], 'httpcode' => $result[1],
+            // Written by another server, so it can be anything.
+            'target' => fix_utf8($result[2]),
             'timechecked' => time(),
         ];
         $id = $DB->get_field('tool_semesterprep_links', 'id', ['urlhash' => $row->urlhash]);

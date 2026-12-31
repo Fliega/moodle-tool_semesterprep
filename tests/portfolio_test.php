@@ -148,4 +148,46 @@ final class portfolio_test extends \advanced_testcase {
         set_config('supportnotes', 0, 'tool_semesterprep');
         $this->assertNull(support::note('general'));
     }
+
+    /**
+     * HTML and PDF print cells as HTML, so names of courses must not become tags there.
+     */
+    public function test_export_escapes(): void {
+        $this->resetAfterTest();
+        $row = ['<img src="http://192.0.2.1/x">', 'A & B', 79.5, ''];
+        $this->assertSame($row, export::escape($row, false));
+        $this->assertSame(['&lt;img src=&quot;http://192.0.2.1/x&quot;&gt;', 'A &amp; B', '79.5', ''], export::escape($row, true));
+        foreach (['html' => true, 'csv' => false] as $format => $escaped) {
+            $file = \core\dataformat::write_data('test', $format, ['a', 'b', 'c', 'd'], [$row], [export::class, 'escape']);
+            $this->assertSame($escaped, !str_contains(file_get_contents($file), '<img'));
+        }
+    }
+
+    /**
+     * The list follows a right that was taken away in a single course, and rounds like the page of the course.
+     */
+    public function test_overrides_and_rounding(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $category = $generator->create_category();
+        $manager = $generator->create_user();
+        $role = $DB->get_field('role', 'id', ['shortname' => 'manager']);
+        role_assign($role, $manager->id, \context_coursecat::instance($category->id)->id);
+        $open = $generator->create_course(['category' => $category->id, 'shortname' => 'OPEN']);
+        $closed = $generator->create_course(['category' => $category->id, 'shortname' => 'CLOSED']);
+        assign_capability('tool/semesterprep:audit', CAP_PROHIBIT, $role, \context_course::instance($closed->id)->id);
+        $this->setUser($manager);
+        $rows = (new portfolio((int) $category->id, 'all', ''))->courses(0, 10);
+        $this->assertSame([(int) $open->id], array_map('intval', array_keys($rows)));
+
+        $profile = $generator->get_plugin_generator('tool_semesterprep')->create_profile(['rules' => 'imagealt']);
+        $audit = local\audit\auditor::run($open, $profile, 2);
+        foreach (['79.96' => 0, '79.94' => 1] as $score => $listed) {
+            $DB->update_record('tool_semesterprep_audits', (object) ['id' => $audit->id, 'score' => $score, 'minscore' => 80]);
+            $record = $DB->get_record('tool_semesterprep_audits', ['id' => $audit->id]);
+            $this->assertSame($listed, (new portfolio((int) $category->id, 'notready', ''))->count());
+            $this->assertSame(!$listed, local\audit\auditor::is_ready($record));
+        }
+    }
 }

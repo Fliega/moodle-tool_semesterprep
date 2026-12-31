@@ -60,6 +60,15 @@ class async_link_audit_task extends \core\task\adhoc_task {
     }
 
     /**
+     * Few tasks at once. The pause between two requests counts for one task, so many of them could flood another server.
+     *
+     * @return int
+     */
+    protected function get_default_concurrency_limit(): int {
+        return 2;
+    }
+
+    /**
      * Does the work.
      */
     public function execute(): void {

@@ -36,6 +36,7 @@ class text_item {
      * @param string $filearea area of its files, empty for none
      * @param int $itemid item of its files
      * @param bool $islink the content is a plain address
+     * @param bool $iscut the content was too long and is not complete
      */
     public function __construct(
         /** @var string where it is, plain text */
@@ -54,6 +55,8 @@ class text_item {
         public readonly int $itemid = 0,
         /** @var bool the content is a plain address */
         public readonly bool $islink = false,
+        /** @var bool the content is not complete */
+        public readonly bool $iscut = false,
     ) {
     }
 

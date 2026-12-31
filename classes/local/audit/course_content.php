@@ -41,6 +41,9 @@ class course_content {
     /** @var int longest text that is read, longer ones are cut */
     public const MAX_HTML = 1000000;
 
+    /** @var int bytes of all texts of a course that are looked at */
+    private const MAX_ALL = 20000000;
+
     /** @var stdClass course record */
     public readonly stdClass $course;
 
@@ -61,6 +64,9 @@ class course_content {
 
     /** @var array|null dates, see dates() */
     private ?array $dates = null;
+
+    /** @var int bytes of all texts so far */
+    private int $size = 0;
 
     /**
      * Constructor.
@@ -219,10 +225,13 @@ class course_content {
     private function add_text(string $place, ?string $html, string $path, array $files, bool $islink = false): void {
         // An area without text can still hold files that nobody sees any more, so empty texts stay in the list.
         $html = (string) $html;
-        if (strlen($html) > self::MAX_HTML) {
-            $html = mb_strcut($html, 0, self::MAX_HTML, 'UTF-8');
+        $limit = min(self::MAX_HTML, max(0, self::MAX_ALL - $this->size));
+        $cut = strlen($html) > $limit;
+        if ($cut) {
+            $html = mb_strcut($html, 0, $limit, 'UTF-8');
         }
-        $this->texts[] = new text_item($place, $html, $path, ...[...$files, $islink]);
+        $this->size += strlen($html);
+        $this->texts[] = new text_item($place, $html, $path, ...[...$files, $islink, $cut]);
     }
 
     /**

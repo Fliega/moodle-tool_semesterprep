@@ -61,7 +61,8 @@ class term_scanner {
      */
     public static function plain_text(string $html): string {
         // A space for each tag, else "Fall</td><td>2024" would become one word.
-        $text = preg_replace('/<[^>]*>/', ' ', $html) ?? '';
+        // Without "<" in the brackets, a text of many "<" would be searched to its end from each of them.
+        $text = preg_replace('/<[^<>]*>/', ' ', $html) ?? '';
         return trim(preg_replace('/[\s\x{00A0}]+/u', ' ', html_entity_decode($text, ENT_QUOTES | ENT_HTML5)) ?? '');
     }
 

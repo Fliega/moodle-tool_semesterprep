@@ -51,11 +51,14 @@ final class nudge_test extends \advanced_testcase {
      * The stage of a course.
      */
     public function test_stage(): void {
+        global $DB;
         $this->resetAfterTest();
-        $nudge = new nudge(self::NOW);
-        $expected = [0 => 0, 1 => 3, 3 => 3, 4 => 7, 7 => 7, 8 => 14, 14 => 14, 15 => 0];
+        $expected = [0 => false, 1 => 3, 3 => 3, 4 => 7, 7 => 7, 8 => 14, 14 => 14, 15 => false];
+        $courses = array_map(fn($days) => $this->course($days), array_combine(array_keys($expected), array_keys($expected)));
+        (new nudge(self::NOW))->run();
         foreach ($expected as $days => $stage) {
-            $this->assertSame($stage, $nudge->stage(self::NOW + $days * DAYSECS), "$days days");
+            $found = $DB->get_field('tool_semesterprep_nudges', 'stage', ['courseid' => $courses[$days]->id]);
+            $this->assertSame($stage, $found === false ? false : (int) $found, "$days days");
         }
         set_config('nudgedays', '5; 5, x, -3, 400 10', 'tool_semesterprep');
         $this->assertSame([5, 10], nudge::stages());
@@ -127,5 +130,20 @@ final class nudge_test extends \advanced_testcase {
         $task->execute();
         ob_end_clean();
         $this->assertCount(1, $sink->get_messages());
+    }
+
+    /**
+     * With more courses than one run can take, the next run goes on with the others.
+     */
+    public function test_many_courses(): void {
+        global $DB;
+        $this->resetAfterTest();
+        foreach ([2, 2, 6, 6, 13] as $days) {
+            $this->course($days);
+        }
+        foreach ([2, 4, 5, 5] as $handled) {
+            (new nudge(self::NOW, 2))->run();
+            $this->assertSame($handled, $DB->count_records('tool_semesterprep_nudges'));
+        }
     }
 }

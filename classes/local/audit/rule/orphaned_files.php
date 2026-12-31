@@ -40,7 +40,8 @@ class orphaned_files extends base_rule {
         $result = new rule_result();
         $files = $content->files();
         foreach ($content->texts() as $item) {
-            if (empty($files[$item->file_key()])) {
+            // The missing end of a long text could use any of the files.
+            if ($item->iscut || empty($files[$item->file_key()])) {
                 continue;
             }
             // Editors write names with percent signs or entities, depending on where the text came from.

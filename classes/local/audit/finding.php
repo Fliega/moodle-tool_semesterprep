@@ -55,7 +55,18 @@ class finding {
         /** @var string component of the text */
         private readonly string $component = 'tool_semesterprep',
     ) {
-        $this->values = array_map(fn($value) => shorten_text(trim((string) $value), self::MAX_TEXT, true), $values);
+        $this->values = array_map(fn($value) => self::shorten((string) $value), $values);
+    }
+
+    /**
+     * Shortens a plain text. Not with shorten_text(), which takes "<" for the start of a tag and does not count what follows.
+     *
+     * @param string $text plain text
+     * @return string
+     */
+    private static function shorten(string $text): string {
+        $text = trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+        return \core_text::strlen($text) > self::MAX_TEXT ? \core_text::substr($text, 0, self::MAX_TEXT - 3) . '...' : $text;
     }
 
     /**
@@ -64,7 +75,7 @@ class finding {
      * @return array
      */
     public function pack(): array {
-        return [$this->code, shorten_text($this->place, self::MAX_TEXT, true), $this->values, $this->path, $this->component];
+        return [$this->code, self::shorten($this->place), $this->values, $this->path, $this->component];
     }
 
     /**

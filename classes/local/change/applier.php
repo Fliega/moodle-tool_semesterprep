@@ -39,6 +39,12 @@ require_once($CFG->libdir . '/completionlib.php');
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class applier {
+    /** @var string[] columns for the weight of a grade category */
+    private const WEIGHTS = ['aggregationcoef', 'aggregationcoef2', 'weightoverride'];
+
+    /** @var string[] conditions for completion; the expected day is a date and not one of them */
+    private const COMPLETION = ['completion', 'completionview', 'completiongradeitemnumber', 'completionpassgrade'];
+
     /** @var array columns outside of the tables of activities that may be changed */
     private const COLUMNS = [
         'course' => ['startdate', 'enddate'],
@@ -153,7 +159,117 @@ class applier {
                 $valid[] = $change;
             }
         }
-        return [$valid, $conflicts];
+        [$valid, $blocked] = $this->sort_out_blocked($valid);
+        return [$valid, array_merge($conflicts, $blocked)];
+    }
+
+    /**
+     * Separates changes that would do harm in the present state of the course.
+     *
+     * The matrix locks such cells before anybody edits them. An undo comes later: meanwhile learners may have grades, or
+     * the section may be hidden.
+     *
+     * @param change[] $changes what to write
+     * @return array two lists of changes: to write, blocked
+     */
+    private function sort_out_blocked(array $changes): array {
+        $states = $this->module_states($changes);
+        $grades = $this->grade_states($changes);
+        // Shown in a hidden section, an activity could be opened by its address. Its grades have to stay hidden as well.
+        $hidden = [];
+        foreach ($changes as $change) {
+            if ($change->field === 'visible' && $change->new === '1' && empty($states[$change->cmid]->sectionvisible)) {
+                $hidden[$change->cmid] = true;
+            }
+        }
+        $valid = $blocked = [];
+        foreach ($changes as $change) {
+            $state = $states[$change->cmid] ?? null;
+            $stop = match (true) {
+                in_array($change->field, ['visible', 'visibleoncoursepage', 'hidden']) => isset($hidden[$change->cmid]),
+                // Learners tick these activities themselves, and nothing could calculate that again.
+                in_array($change->field, self::COMPLETION) =>
+                    $state && $state->completion == COMPLETION_TRACKING_MANUAL && $state->done,
+                $change->field === 'grade' => $this->is_grade_blocked($grades["$change->table $change->id"] ?? null, $change),
+                in_array($change->field, self::WEIGHTS) => !empty($grades[$change->id]->locked),
+                default => false,
+            };
+            if ($stop) {
+                $blocked[] = $change;
+            } else {
+                $valid[] = $change;
+            }
+        }
+        return [$valid, $blocked];
+    }
+
+    /**
+     * Must this maximum grade stay as it is?
+     *
+     * @param stdClass|null $item grade item, null for none
+     * @param change $change new maximum grade
+     * @return bool
+     */
+    private function is_grade_blocked(?stdClass $item, change $change): bool {
+        return $item && ($item->grades > 0 || $item->locked || $change->new < $item->gradepass);
+    }
+
+    /**
+     * Section and completion of the activities in the list.
+     *
+     * @param change[] $changes what to write
+     * @return stdClass[] by id of the activity: sectionvisible, completion, done
+     */
+    private function module_states(array $changes): array {
+        global $DB;
+        $ids = [];
+        foreach ($changes as $change) {
+            if ($change->table === 'course_modules') {
+                $ids[$change->id] = $change->id;
+            }
+        }
+        if (!$ids) {
+            return [];
+        }
+        [$in, $params] = $DB->get_in_or_equal($ids);
+        return $DB->get_records_sql(
+            "SELECT cm.id, cm.completion, cs.visible AS sectionvisible,
+                    (SELECT COUNT(1)
+                       FROM {course_modules_completion} c
+                      WHERE c.coursemoduleid = cm.id AND c.completionstate <> 0) AS done
+               FROM {course_modules} cm
+               JOIN {course_sections} cs ON cs.id = cm.section
+              WHERE cm.id $in",
+            $params
+        );
+    }
+
+    /**
+     * Grade items of the course, if a maximum grade or a weight is in the list.
+     *
+     * @param change[] $changes what to write
+     * @return stdClass[] by id, and those of activities also by "module instance": locked, gradepass, grades
+     */
+    private function grade_states(array $changes): array {
+        global $DB;
+        if (!array_filter($changes, fn($change) => $change->field === 'grade' || in_array($change->field, self::WEIGHTS))) {
+            return [];
+        }
+        $items = $DB->get_records_sql(
+            "SELECT gi.id, gi.itemtype, gi.itemmodule, gi.iteminstance, gi.itemnumber, gi.locked, gi.gradepass,
+                    (SELECT COUNT(1)
+                       FROM {grade_grades} gg
+                      WHERE gg.itemid = gi.id AND (gg.finalgrade IS NOT NULL OR gg.rawgrade IS NOT NULL)) AS grades
+               FROM {grade_items} gi
+              WHERE gi.courseid = ?",
+            [$this->courseid]
+        );
+        foreach ($items as $item) {
+            if ($item->itemtype === 'mod' && !$item->itemnumber) {
+                $items["$item->itemmodule $item->iteminstance"] = $item;
+            }
+        }
+        return $items;
     }
 
     /**
@@ -494,6 +610,7 @@ class applier {
                 }
             }
         }
+        $this->renew_completion($changes, $modinfo);
         if ($this->closing) {
             // Open attempts keep their own closing time.
             quiz_update_open_attempts(['quizid' => array_keys($this->closing)]);
@@ -504,6 +621,39 @@ class applier {
             'userid' => $this->userid,
             'other' => ['action' => $action, 'changes' => count($changes), 'activities' => count($this->touched)],
         ])->trigger();
+    }
+
+    /**
+     * Brings the completion of learners in line with new conditions, as the form of an activity does.
+     *
+     * @param change[] $changes what was written
+     * @param \course_modinfo $modinfo activities of the course
+     */
+    private function renew_completion(array $changes, \course_modinfo $modinfo): void {
+        global $CFG;
+        $automatic = $cms = [];
+        foreach ($changes as $change) {
+            if ($change->table === 'course_modules' && in_array($change->field, self::COMPLETION)) {
+                $cms[$change->id] = $modinfo->cms[$change->id] ?? null;
+            }
+        }
+        if (!$cms) {
+            return;
+        }
+        require_once($CFG->libdir . '/completionlib.php');
+        $completion = new \completion_info(get_course($this->courseid));
+        foreach (array_filter($cms) as $id => $cm) {
+            if ($cm->completion == COMPLETION_TRACKING_AUTOMATIC) {
+                $automatic[] = $id;
+            } else {
+                // At once: a learner may tick the activity in the next moment.
+                $completion->delete_all_state($cm);
+            }
+        }
+        if ($automatic) {
+            // One step for each learner and activity, which is too much for the person who waits for the page.
+            \tool_semesterprep\task\completion_task::queue($this->courseid, $automatic);
+        }
     }
 
     /**

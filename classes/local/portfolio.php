@@ -64,6 +64,11 @@ class portfolio {
         [$hidden, $params] = $this->in_categories('moodle/course:viewhiddencourses', 'hidden');
         $conditions[] = "(c.visible = 1 OR c.category $hidden)";
         $this->params += $allowed + $params;
+        if ($closed = $this->closed_courses()) {
+            [$out, $params] = $DB->get_in_or_equal($closed, SQL_PARAMS_NAMED, 'closed', false);
+            $conditions[] = "c.id $out";
+            $this->params += $params;
+        }
         if ($search !== '') {
             $like = '%' . $DB->sql_like_escape($search) . '%';
             $conditions[] = '(' . $DB->sql_like('c.fullname', ':full', false, false)
@@ -76,9 +81,32 @@ class portfolio {
         } else if ($filter === 'unchecked') {
             $conditions[] = 'a.id IS NULL';
         } else if ($filter === 'notready') {
-            $conditions[] = 'a.score < a.minscore';
+            // The same as in auditor::is_ready(), which rounds to one digit.
+            $conditions[] = 'a.score < a.minscore - 0.05';
         }
         $this->where = implode(' AND ', $conditions);
+    }
+
+    /**
+     * Courses in which a right was taken away from the person although the category allows it.
+     *
+     * @return int[]
+     */
+    private function closed_courses(): array {
+        global $DB;
+        $ids = $DB->get_fieldset_sql(
+            "SELECT DISTINCT ctx.instanceid
+               FROM {role_capabilities} rc
+               JOIN {context} ctx ON ctx.id = rc.contextid
+              WHERE ctx.contextlevel = ? AND rc.permission < 0 AND rc.capability IN (?, ?)",
+            [CONTEXT_COURSE, 'tool/semesterprep:audit', 'moodle/course:viewhiddencourses']
+        );
+        return array_filter($ids, function ($id) use ($DB): bool {
+            $context = \context_course::instance($id, IGNORE_MISSING);
+            return $context && (!has_capability('tool/semesterprep:audit', $context)
+                || (!has_capability('moodle/course:viewhiddencourses', $context)
+                    && !$DB->get_field('course', 'visible', ['id' => $id])));
+        });
     }
 
     /**

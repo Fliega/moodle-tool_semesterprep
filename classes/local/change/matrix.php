@@ -444,7 +444,16 @@ class matrix {
      * @return array changes and problems
      */
     private function weight_changes(array $weights): array {
-        $changes = $problems = $sums = [];
+        global $DB;
+        $changes = $problems = [];
+        // Activities with a weight set by hand share the same one hundred per cent, except for extra credit.
+        $sums = !$weights ? [] : $DB->get_records_sql_menu(
+            "SELECT categoryid, SUM(aggregationcoef2) * 100
+               FROM {grade_items}
+              WHERE courseid = ? AND itemtype NOT IN ('course', 'category') AND weightoverride <> 0 AND aggregationcoef = 0
+           GROUP BY categoryid",
+            [$this->course->id]
+        );
         foreach ($this->categories() as $id => $category) {
             // Weights of "Natural" set by hand share one hundred per cent.
             if ($category->natural && (isset($weights[$id]) || $category->weightoverride)) {

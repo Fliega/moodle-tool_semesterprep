@@ -42,10 +42,13 @@ class nudge {
      * Constructor.
      *
      * @param int $now present time
+     * @param int $limit most courses in one run, the others follow in the next one
      */
     public function __construct(
         /** @var int present time */
         private readonly int $now,
+        /** @var int most courses in one run */
+        private readonly int $limit = self::MAX_COURSES,
     ) {
     }
 
@@ -62,26 +65,6 @@ class nudge {
     }
 
     /**
-     * Stage a course has reached.
-     *
-     * If cron did not run on the exact day, the reminder goes out on the next one instead of being lost.
-     *
-     * @param int $startdate start of the course
-     * @return int days of the stage, 0 for none
-     */
-    public function stage(int $startdate): int {
-        if ($startdate <= $this->now) {
-            return 0;
-        }
-        foreach (self::stages() as $days) {
-            if ($startdate <= $this->now + $days * DAYSECS) {
-                return $days;
-            }
-        }
-        return 0;
-    }
-
-    /**
      * Checks all courses that start soon and sends the reminders.
      *
      * @return int number of messages
@@ -92,30 +75,47 @@ class nudge {
         if (!$stages) {
             return 0;
         }
-        $courses = $DB->get_records_select(
-            'course',
-            'startdate > ? AND startdate <= ? AND id <> ?',
-            [$this->now, $this->now + end($stages) * DAYSECS, SITEID],
-            'startdate, id',
-            '*',
-            0,
-            self::MAX_COURSES
-        );
-        $sent = 0;
-        foreach ($courses as $course) {
-            $stage = $this->stage((int) $course->startdate);
-            $done = ['courseid' => $course->id, 'startdate' => $course->startdate, 'stage' => $stage];
-            if ($DB->record_exists('tool_semesterprep_nudges', $done)) {
-                continue;
-            }
-            try {
-                $sent += $this->remind($course, $stage);
-            } catch (\Throwable $e) {
-                // One damaged course must not keep the teachers of all others from their reminder.
-                mtrace("  Course $course->id: " . $e->getMessage());
+        // If cron did not run on the exact day, the reminder goes out on the next one instead of being lost.
+        $sent = $before = 0;
+        $left = $this->limit;
+        foreach ($stages as $stage) {
+            $courses = $left > 0 ? $this->courses($stage, $before, $left) : [];
+            $before = $stage;
+            $left -= count($courses);
+            foreach ($courses as $course) {
+                try {
+                    $sent += $this->remind($course, $stage);
+                } catch (\Throwable $e) {
+                    // One damaged course must not keep the teachers of all others from their reminder.
+                    mtrace("  Course $course->id: " . $e->getMessage());
+                }
             }
         }
         return $sent;
+    }
+
+    /**
+     * Courses that have reached a stage and were not handled yet.
+     *
+     * @param int $stage days before the start
+     * @param int $before the next smaller stage, 0 for none
+     * @param int $limit most courses
+     * @return stdClass[]
+     */
+    private function courses(int $stage, int $before, int $limit): array {
+        global $DB;
+        return $DB->get_records_sql(
+            "SELECT c.*
+               FROM {course} c
+              WHERE c.startdate > ? AND c.startdate <= ? AND c.id <> ?
+                    AND NOT EXISTS (SELECT 1
+                                      FROM {tool_semesterprep_nudges} n
+                                     WHERE n.courseid = c.id AND n.startdate = c.startdate AND n.stage = ?)
+           ORDER BY c.startdate, c.id",
+            [$this->now + $before * DAYSECS, $this->now + $stage * DAYSECS, SITEID, $stage],
+            0,
+            $limit
+        );
     }
 
     /**

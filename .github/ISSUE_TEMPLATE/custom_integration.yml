@@ -1,0 +1,57 @@
+name: Custom integration
+description: Ask for a connection to another system, a special export or rules of your institution.
+labels: [integration]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This form is public. Do not write names of people, contact details, passwords, tokens or internal addresses.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What do you need?
+      multiple: true
+      options:
+        - Term dates from a student information system
+        - Export format or connection to a reporting system
+        - Rules for an accreditation
+        - Syllabus templates
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Other system
+      placeholder: e.g. Banner, Colleague, Workday Student
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: Which work should become easier, for whom, and how often is it done?
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Data
+      description: Which data go in which direction? An example with invented values helps.
+  - type: dropdown
+    id: sponsoring
+    attributes:
+      label: Could your institution sponsor the work?
+      options:
+        - Not decided
+        - Possibly
+        - No
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin version
+      description: Filled in when you come from the support page of the plugin.
+      placeholder: e.g. 1.0.0
+  - type: input
+    id: moodle
+    attributes:
+      label: Moodle version
+      placeholder: e.g. 5.3

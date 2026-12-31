@@ -138,6 +138,20 @@ class export {
             throw new \moodle_exception('invalidparameter', 'debug');
         }
         \core\session\manager::write_close();
-        \core\dataformat::download_data('semesterprep-' . $name, $format, $columns, $rows);
+        \core\dataformat::download_data('semesterprep-' . $name, $format, $columns, $rows, [self::class, 'escape']);
+    }
+
+    /**
+     * Makes a row safe for its format.
+     *
+     * HTML and PDF print each cell as HTML. A heading with the text of an image tag would become an image, and the server
+     * would load it while it writes the PDF.
+     *
+     * @param array $row cells
+     * @param bool $ishtml the format understands HTML
+     * @return array
+     */
+    public static function escape(array $row, bool $ishtml): array {
+        return $ishtml ? array_map(fn($cell) => s((string) $cell), $row) : $row;
     }
 }

@@ -121,8 +121,11 @@ class access {
     public static function require_for_changes(context_course $context, array $changes): void {
         $needed = [];
         $modules = [];
+        $switched = array_flip(array_map(fn($change) => $change->field === 'visible' ? $change->cmid : 0, $changes));
         foreach ($changes as $change) {
-            if ($change->table === 'grade_items') {
+            // Moodle hides grades together with their activity, so whoever may do the one needs no right for the other.
+            $along = $change->field === 'hidden' && $change->cmid && isset($switched[$change->cmid]);
+            if ($change->table === 'grade_items' && !$along) {
                 $needed['moodle/grade:manage'] = true;
             } else if ($change->table === 'course' || $change->table === 'course_sections') {
                 $needed['moodle/course:update'] = true;
@@ -130,7 +133,11 @@ class access {
             if ($change->cmid) {
                 $capability = in_array($change->field, ['visible', 'visibleoncoursepage'])
                     ? 'moodle/course:activityvisibility' : 'moodle/course:manageactivities';
-                $modules[$change->cmid][$capability] = true;
+                $modules[$change->cmid][$along ? 'moodle/course:activityvisibility' : $capability] = true;
+                if ($change->table === 'quiz' && $change->field === 'grade') {
+                    // Moodle has this number on the page for the questions, which asks for a right of its own.
+                    $modules[$change->cmid]['mod/quiz:manage'] = true;
+                }
             }
         }
         if ($needed) {

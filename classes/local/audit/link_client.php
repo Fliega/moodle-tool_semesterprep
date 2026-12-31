@@ -64,6 +64,9 @@ class link_client {
             'CURLOPT_FOLLOWLOCATION' => false,
             'CURLOPT_CONNECTTIMEOUT' => 8,
             'CURLOPT_TIMEOUT' => self::TIMEOUT,
+            // Moodle does not check certificates by default, but browsers do.
+            'CURLOPT_SSL_VERIFYPEER' => true,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
         ];
         if ($head) {
             $curl->head($url, $options);

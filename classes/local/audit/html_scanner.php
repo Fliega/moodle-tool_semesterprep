@@ -33,6 +33,9 @@ use DOMText;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class html_scanner {
+    /** @var int longest link text in bytes that can be a vague one */
+    private const MAX_VAGUE = 400;
+
     /** @var string background of a theme without own colours */
     private const PAGE_BACKGROUND = '#ffffff';
 
@@ -79,7 +82,7 @@ class html_scanner {
         libxml_use_internal_errors($before);
         $links = [];
         $level = 0;
-        foreach ($document->getElementsByTagName('*') as $element) {
+        foreach ($this->elements($document) as $element) {
             $name = strtolower($element->nodeName);
             if (isset(self::ADDRESSES[$name]) && trim($element->getAttribute(self::ADDRESSES[$name])) !== '') {
                 $links[] = trim($element->getAttribute(self::ADDRESSES[$name]));
@@ -97,6 +100,39 @@ class html_scanner {
             $this->check_colours($root, ['fg' => null, 'bg' => null, 'size' => 16.0, 'bold' => false]);
         }
         return ['faults' => $this->faults, 'counts' => $this->counts, 'links' => array_values(array_unique($links))];
+    }
+
+    /**
+     * All elements below a node, in the order of the text.
+     *
+     * Not getElementsByTagName(): up to PHP 8.2 it starts from the beginning for each element.
+     *
+     * @param DOMNode $top node
+     * @return \Generator
+     */
+    private function elements(DOMNode $top): \Generator {
+        $node = $top->firstChild;
+        while ($node) {
+            if ($node instanceof DOMElement) {
+                yield $node;
+            }
+            $next = $node->firstChild;
+            while (!$next && $node && !$node->isSameNode($top)) {
+                $next = $node->nextSibling;
+                $node = $node->parentNode;
+            }
+            $node = $next;
+        }
+    }
+
+    /**
+     * Beginning of the text of an element.
+     *
+     * @param DOMNode $node element
+     * @return string
+     */
+    private function excerpt(DOMNode $node): string {
+        return mb_strcut(ltrim($node->textContent), 0, 2000, 'UTF-8');
     }
 
     /**
@@ -144,7 +180,7 @@ class html_scanner {
             }
         }
         $name = $link->textContent;
-        foreach ($link->getElementsByTagName('*') as $child) {
+        foreach ($this->elements($link) as $child) {
             $name .= ' ' . $child->getAttribute('alt') . ' ' . $child->getAttribute('aria-label');
         }
         $name = trim(preg_replace('/[\s\x{00A0}\x{200B}]+/u', ' ', $name) ?? '');
@@ -164,7 +200,7 @@ class html_scanner {
         $this->counts['headings']++;
         $level = (int) substr($heading->nodeName, 1);
         if ($before && $level > $before + 1) {
-            $this->faults['headingorder'][] = ['from' => "H$before", 'to' => "H$level", 'text' => $heading->textContent];
+            $this->faults['headingorder'][] = ['from' => "H$before", 'to' => "H$level", 'text' => $this->excerpt($heading)];
         }
         return $level;
     }
@@ -207,7 +243,7 @@ class html_scanner {
         $large = $style['size'] >= 24 || ($style['bold'] && $style['size'] >= 18.66);
         if ($ratio < ($large ? 3 : 4.5)) {
             $this->faults['contrast'][] = [
-                'text' => $element->textContent,
+                'text' => $this->excerpt($element),
                 // Cut and not rounded: 4.49 is not enough and must not be shown as 4.5.
                 'ratio' => number_format(floor($ratio * 10) / 10, 1, '.', ''),
                 'needed' => $large ? '3.0' : '4.5',
@@ -302,6 +338,9 @@ class html_scanner {
      * @return string
      */
     private function normalise(string $text): string {
+        if (strlen($text) > self::MAX_VAGUE) {
+            return '';
+        }
         $text = \core_text::strtolower($text);
         return preg_replace('/^[\s\p{P}\p{S}]+|[\s\p{P}\p{S}]+$/u', '', $text) ?? '';
     }

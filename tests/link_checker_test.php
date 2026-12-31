@@ -212,4 +212,19 @@ final class link_checker_test extends \advanced_testcase {
         $this->assertTrue($client->is_blocked('http://127.0.0.1/'));
         $this->assertTrue($client->is_blocked('http://169.254.169.254/latest/meta-data'));
     }
+
+    /**
+     * A redirect to an address that is no valid text is stored all the same, so that the check can end.
+     */
+    public function test_strange_target(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->fake_client([
+            'https://example.org/a' => [301, "https://example.org/\xff\xfe"],
+            "https://example.org/\xff\xfe" => [200, ''],
+        ]);
+        $checker = new link_checker(new course_content($this->course_with('<a href="https://example.org/a">Report</a>')));
+        $checker->check_waiting(10);
+        $this->assertSame(1, $DB->count_records('tool_semesterprep_links', ['state' => 'moved']));
+    }
 }

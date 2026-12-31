@@ -16,6 +16,7 @@
 
 namespace tool_semesterprep;
 
+use core_courseformat\formatactions;
 use tool_semesterprep\local\change\applier;
 use tool_semesterprep\local\change\matrix;
 use tool_semesterprep\local\change\snapshot;
@@ -33,6 +34,8 @@ require_once($CFG->libdir . '/completionlib.php');
  * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \tool_semesterprep\task\completion_task
+ * @covers     \tool_semesterprep\local\access
  * @covers     \tool_semesterprep\local\change\matrix
  * @covers     \tool_semesterprep\local\change\applier
  */
@@ -248,5 +251,144 @@ final class matrix_test extends \advanced_testcase {
         $this->assertEquals(1, $DB->get_field('grade_items', 'weightoverride', ['id' => $ids['Exams']]));
         $this->undo($result->snapshotid);
         $this->assertEquals(0, $DB->get_field('grade_items', 'weightoverride', ['id' => $ids['Exams']]));
+    }
+
+    /**
+     * Learners have grades by now: the maximum grade is not put back, everything else is.
+     */
+    public function test_undo_keeps_graded(): void {
+        global $DB;
+        $assign = $this->module('assign', ['grade' => 100]);
+        $other = $this->module('assign', ['grade' => 100]);
+        $passing = $this->module('quiz', ['grade' => 10]);
+        $edits = [];
+        foreach ([[$assign, '50'], [$other, '60'], [$passing, '20']] as [$module, $value]) {
+            $edits[] = ['target' => 'cm', 'id' => $module->cmid, 'field' => 'maxgrade', 'value' => $value, 'old' => null];
+        }
+        [$changes] = (new matrix(get_course($this->course->id)))->to_changes($edits);
+        $result = (new applier($this->course->id, 2))->apply($changes, snapshot::MATRIX);
+        $student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $grade = ['userid' => $student->id, 'rawgrade' => 40];
+        grade_update('mod/assign', $this->course->id, 'mod', 'assign', $assign->id, 0, $grade);
+        $DB->set_field('grade_items', 'gradepass', 15, ['itemmodule' => 'quiz', 'iteminstance' => $passing->id]);
+        $record = $DB->get_record('tool_semesterprep_snapshots', ['id' => $result->snapshotid]);
+        $undone = snapshot::restore($record, 2);
+        $this->assertCount(1, $undone->changes);
+        $this->assertCount(2, $undone->conflicts);
+        $this->assertEquals(50, $DB->get_field('assign', 'grade', ['id' => $assign->id]));
+        $this->assertEquals(100, $DB->get_field('assign', 'grade', ['id' => $other->id]));
+        $this->assertEquals(20, $DB->get_field('quiz', 'grade', ['id' => $passing->id]));
+    }
+
+    /**
+     * A locked grade item keeps its maximum, a locked category its weight.
+     */
+    public function test_undo_keeps_locked(): void {
+        global $DB;
+        $assign = $this->module('assign', ['grade' => 100]);
+        $result = $this->save($assign, 'maxgrade', '50');
+        $DB->set_field('grade_items', 'locked', time(), ['itemmodule' => 'assign', 'iteminstance' => $assign->id]);
+        $this->undo($result->snapshotid);
+        $this->assertEquals(50, $DB->get_field('assign', 'grade', ['id' => $assign->id]));
+
+        $category = $this->getDataGenerator()->create_grade_category(['courseid' => $this->course->id, 'fullname' => 'Exams']);
+        $id = (int) $DB->get_field('grade_items', 'id', ['itemtype' => 'category', 'iteminstance' => $category->id]);
+        [$changes] = (new matrix(get_course($this->course->id)))->to_changes([
+            ['target' => 'weight', 'id' => $id, 'field' => 'weight', 'value' => '30', 'old' => null],
+        ]);
+        $result = (new applier($this->course->id, 2))->apply($changes, snapshot::MATRIX);
+        $DB->set_field('grade_items', 'locked', time(), ['id' => $id]);
+        $this->undo($result->snapshotid);
+        $this->assertEquals(0.3, $DB->get_field('grade_items', 'aggregationcoef2', ['id' => $id]));
+    }
+
+    /**
+     * An undo does not open an activity whose section was hidden since then.
+     */
+    public function test_undo_in_hidden_section(): void {
+        global $DB;
+        $page = $this->module('assign');
+        $result = $this->save($page, 'visible', 'hide');
+        $section = get_fast_modinfo($this->course->id)->get_section_info(1);
+        formatactions::section($this->course->id)->update($section, ['visible' => 0]);
+        $this->undo($result->snapshotid);
+        $this->assertEquals(0, $DB->get_field('course_modules', 'visible', ['id' => $page->cmid]));
+        $this->assertEquals(1, $DB->get_field('grade_items', 'hidden', ['itemmodule' => 'assign', 'iteminstance' => $page->id]));
+    }
+
+    /**
+     * Ticks of learners are never lost through an undo, and new conditions are worked out for everybody.
+     */
+    public function test_completion_of_learners(): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/completionlib.php');
+        $student = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
+        $page = $this->module('page', ['completion' => COMPLETION_TRACKING_AUTOMATIC, 'completionview' => 1]);
+        $state = fn() => (int) $DB->get_field(
+            'course_modules_completion',
+            'completionstate',
+            ['coursemoduleid' => $page->cmid, 'userid' => $student->id]
+        );
+        $result = $this->save($page, 'completion', 'manual');
+        $this->assertCount(0, \core\task\manager::get_adhoc_tasks(task\completion_task::class));
+        $cm = get_fast_modinfo($this->course)->get_cm($page->cmid);
+        (new \completion_info(get_course($this->course->id)))->update_state($cm, COMPLETION_COMPLETE, $student->id);
+        $this->assertSame(COMPLETION_COMPLETE, $state());
+        $this->undo($result->snapshotid);
+        $this->assertSame(COMPLETION_COMPLETE, $state());
+        $this->assertEquals(COMPLETION_TRACKING_MANUAL, $DB->get_field('course_modules', 'completion', ['id' => $page->cmid]));
+
+        // Somebody has graded work already when the condition becomes "has a grade".
+        $assign = $this->module('assign', ['grade' => 100]);
+        $grade = ['userid' => $student->id, 'rawgrade' => 40];
+        grade_update('mod/assign', $this->course->id, 'mod', 'assign', $assign->id, 0, $grade);
+        $this->save($assign, 'completion', 'grade');
+        $this->assertCount(1, \core\task\manager::get_adhoc_tasks(task\completion_task::class));
+        ob_start();
+        $this->runAdhocTasks(task\completion_task::class);
+        ob_end_clean();
+        $this->assertTrue($DB->record_exists_select(
+            'course_modules_completion',
+            'coursemoduleid = ? AND userid = ? AND completionstate <> 0',
+            [$assign->cmid, $student->id]
+        ));
+    }
+
+    /**
+     * Single activities with a weight set by hand take part in the one hundred per cent.
+     */
+    public function test_weights_of_activities(): void {
+        global $DB;
+        $category = $this->getDataGenerator()->create_grade_category(['courseid' => $this->course->id, 'fullname' => 'Exams']);
+        $id = (int) $DB->get_field('grade_items', 'id', ['itemtype' => 'category', 'iteminstance' => $category->id]);
+        $assign = $this->module('assign');
+        $where = ['itemmodule' => 'assign', 'iteminstance' => $assign->id];
+        $DB->set_field('grade_items', 'weightoverride', 1, $where);
+        $DB->set_field('grade_items', 'aggregationcoef2', 0.8, $where);
+        $save = fn($value) => (new matrix(get_course($this->course->id)))->to_changes([
+            ['target' => 'weight', 'id' => $id, 'field' => 'weight', 'value' => $value, 'old' => null],
+        ])[1];
+        $this->assertSame([], $save('20'));
+        $this->assertSame('over100', $save('30')[0]['reason']);
+    }
+
+    /**
+     * The maximum grade of a quiz needs the right of Moodle for it. Hiding does not need the right for the gradebook.
+     */
+    public function test_rights_for_changes(): void {
+        global $DB;
+        $quiz = $this->module('quiz', ['grade' => 10]);
+        $teacher = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $context = \context_course::instance($this->course->id);
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('moodle/grade:manage', CAP_PROHIBIT, $role, $context->id);
+        $hidden = $this->save($quiz, 'visible', 'hide');
+        $this->setUser($teacher);
+        local\access::require_for_changes($context, $hidden->changes);
+        $change = new local\change\change('quiz', (int) $quiz->id, 'grade', '10', '20', (int) $quiz->cmid);
+        local\access::require_for_changes($context, [$change]);
+        assign_capability('mod/quiz:manage', CAP_PROHIBIT, $role, \context_module::instance($quiz->cmid)->id);
+        $this->expectException(\required_capability_exception::class);
+        local\access::require_for_changes($context, [$change]);
     }
 }

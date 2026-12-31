@@ -17,7 +17,9 @@
 namespace tool_semesterprep;
 
 use tool_semesterprep\local\audit\colour;
+use tool_semesterprep\local\audit\finding;
 use tool_semesterprep\local\audit\html_scanner;
+use tool_semesterprep\local\audit\term_scanner;
 
 /**
  * Faults found in HTML.
@@ -26,6 +28,8 @@ use tool_semesterprep\local\audit\html_scanner;
  * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \tool_semesterprep\local\audit\finding
+ * @covers     \tool_semesterprep\local\audit\term_scanner
  * @covers     \tool_semesterprep\local\audit\html_scanner
  * @covers     \tool_semesterprep\local\audit\colour
  */
@@ -113,5 +117,28 @@ final class html_scanner_test extends \advanced_testcase {
         $this->assertNull(colour::parse('rgba(255, 0, 0, 0.5)'));
         $this->assertNull(colour::parse('var(--x)'));
         $this->assertEqualsWithDelta(21, colour::contrast([0, 0, 0], [255, 255, 255]), 0.01);
+    }
+
+    /**
+     * Content made to be slow is scanned in a moment, and long texts are not stored.
+     */
+    public function test_hostile_content(): void {
+        $scanner = new html_scanner();
+        $texts = [
+            str_repeat('<', 300000),
+            '<a href="https://example.org/">x' . str_repeat('.', 300000) . 'x</a>',
+            str_repeat('<h1>', 2) . str_repeat('<h5>' . str_repeat('a', 50) . '</h5>', 5000),
+            str_repeat('<p><a href="#">here</a></p>', 20000),
+        ];
+        $start = microtime(true);
+        foreach ($texts as $text) {
+            $scanner->scan($text);
+            term_scanner::plain_text($text);
+        }
+        $this->assertLessThan(10, microtime(true) - $start);
+        $finding = new finding('test', str_repeat('<', 5000), ['text' => '<' . str_repeat('ä', 5000)]);
+        $this->assertLessThan(3000, strlen(json_encode($finding->pack())));
+        $result = $scanner->scan('<h1>a</h1><h4>' . str_repeat('b', 100000) . '</h4>');
+        $this->assertLessThanOrEqual(2000, strlen($result['faults']['headingorder'][0]['text']));
     }
 }
