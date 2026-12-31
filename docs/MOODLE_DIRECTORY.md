@@ -10,7 +10,7 @@ Course rollover for Moodle: move all dates of a copied course to the new term an
 
 ## Description
 
-`Admin tool` `admin/tool/semesterprep`
+`Admin tool [admin/tool/semesterprep]`
 
 You copied the course of last term. Now the dates are old, one falls on a holiday, and a page still says "Fall 2026". Semester Prep finds and moves all this, for one course or a whole faculty. It needs no other plugin.
 
