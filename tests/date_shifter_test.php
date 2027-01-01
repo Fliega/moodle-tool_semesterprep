@@ -117,4 +117,25 @@ final class date_shifter_test extends \advanced_testcase {
         $this->assertSame(126, date_shifter::days_between('2026-09-07', '2027-01-11'));
         $this->assertSame(-2, date_shifter::days_between('2028-03-01', '2028-02-28'));
     }
+
+    /**
+     * A date that does not move stays the same moment, also in the hour that exists twice.
+     */
+    public function test_hour_that_exists_twice(): void {
+        $shifter = new date_shifter(new \DateTimeZone('Europe/Zurich'), 0);
+        // On 25 October 2026, 02:30 in summer time is one hour before 02:30 in winter time.
+        foreach (['2026-10-25 00:30 UTC', '2026-10-25 01:30 UTC'] as $moment) {
+            $this->assertSame(strtotime($moment), $shifter->shift_plain(strtotime($moment)), $moment);
+        }
+    }
+
+    /**
+     * Some days later it is the same time of the day, also when the clocks change on the way.
+     */
+    public function test_add(): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/Zurich');
+        $this->assertSame(strtotime('2027-03-29 21:59 UTC'), date_shifter::add(strtotime('2027-03-27 22:59 UTC'), 2));
+        $this->assertSame(strtotime('2026-10-26 22:59 UTC'), date_shifter::add(strtotime('2026-10-24 21:59 UTC'), 2));
+    }
 }

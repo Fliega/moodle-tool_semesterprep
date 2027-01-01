@@ -64,3 +64,13 @@ Feature: Change many activities in the course matrix
     And I set the field "Find activity" to "tal"
     And "Talk" "link" in the ".semprep-matrix" "css_element" should be visible
     And "Essay" "link" in the ".semprep-matrix" "css_element" should not be visible
+
+  @javascript
+  Scenario: The edits stay on the page when the login has ended
+    When I am on the "C1" "tool_semesterprep > Course matrix" page logged in as "teacher1"
+    And I set the field "Visibility: Notes" to "Hidden"
+    And the session of "teacher1" ends beside Semester Prep
+    And I press "Save changes"
+    Then I should see "Your session has ended."
+    And the field "Visibility: Notes" matches value "Hidden"
+    And I should see "Cells changed: 1"

@@ -80,6 +80,17 @@ class date_shifter {
     }
 
     /**
+     * The same time of the day, some days later on the calendar of the site. A day is not always 86400 seconds long.
+     *
+     * @param int $time time
+     * @param int $days days
+     * @return int
+     */
+    public static function add(int $time, int $days): int {
+        return (new self(\core_date::get_server_timezone_object(), $days))->shift_plain($time);
+    }
+
+    /**
      * Number of calendar days between two days.
      *
      * @param string $from day as Y-m-d

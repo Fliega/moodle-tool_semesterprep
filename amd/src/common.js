@@ -22,18 +22,26 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {call as fetchMany} from 'core/ajax';
-import {saveCancelPromise} from 'core/notification';
+import {saveCancel} from 'core/notification';
 import Pending from 'core/pending';
+import {prefetchStrings} from 'core/prefetch';
 import {getString} from 'core/str';
+import {prepare, request as fetchOne} from 'tool_semesterprep/request';
 
 const COMPONENT = 'tool_semesterprep';
 
 /** Key under which a message waits for the next page. */
 const WAITING = `${COMPONENT}/message`;
 
-/** Longest time for a request. A large course needs some seconds, a server that hangs would never answer. */
-const TIMEOUT = 120000;
+/** Texts that are needed after the page was loaded, when the connection may be gone. */
+const TEXTS = [
+    'dates_apply', 'js_background', 'js_checked', 'js_checking', 'js_datesconfirm', 'js_datesconflicts',
+    'js_datesdone', 'js_delete', 'js_edits', 'js_filled', 'js_norows', 'js_novalue', 'js_refused', 'js_saved',
+    'js_savedconflicts', 'js_undoconfirm', 'js_undone', 'js_undoneconflicts', 'lost', 'nothingselected', 'undo',
+];
+
+/** Whether a question is open. A double click would ask twice. */
+let asking = false;
 
 /**
  * Text of this plugin.
@@ -47,16 +55,12 @@ export const text = (key, values = null) => getString(key, COMPONENT, values);
 /**
  * Calls a web service of this plugin.
  *
- * The person stays on the page when the session has ended: core would open the login page, and edits would be lost.
- *
  * @param {String} name Name without the component
  * @param {Object} args
  * @param {Number} timeout Milliseconds
  * @return {Promise<Object>}
  */
-export const request = (name, args, timeout = TIMEOUT) => Promise.resolve(
-    fetchMany([{methodname: `${COMPONENT}_${name}`, args}], true, true, true, timeout)[0]
-);
+export const request = (name, args, timeout) => fetchOne(`${COMPONENT}_${name}`, args, timeout);
 
 /**
  * Shows a message at the top of the page and brings it into view.
@@ -71,25 +75,6 @@ export const show = (root, message, error = false) => {
     region.classList.toggle('semprep-error', error);
     if (message) {
         region.scrollIntoView({block: 'nearest'});
-    }
-};
-
-/**
- * Explains an error in words that help.
- *
- * @param {HTMLElement} root
- * @param {*} error
- * @return {Promise<void>}
- */
-export const showError = async(root, error) => {
-    const code = error?.errorcode;
-    if (code === 'servicerequireslogin' || code === 'invalidsesskey') {
-        show(root, await text('js_session'), true);
-    } else if (code && error.message) {
-        show(root, error.message, true);
-    } else {
-        // No answer, or not one of Moodle: the server is away, or it took too long.
-        show(root, await text('js_offline'), true);
     }
 };
 
@@ -113,8 +98,7 @@ export const run = async(root, button, callback) => {
         show(root, '');
         leaving = await callback();
     } catch (error) {
-        // The texts are loaded from the server as well, and may be as unreachable as the rest.
-        await showError(root, error).catch(() => show(root, String(error?.message ?? error), true));
+        show(root, String(error?.message ?? error), true);
     }
     if (!leaving) {
         button.disabled = false;
@@ -131,13 +115,23 @@ export const run = async(root, button, callback) => {
  * @return {Promise<Boolean>}
  */
 export const confirm = async(title, question) => {
-    const heading = await text(title);
+    if (asking) {
+        return false;
+    }
+    asking = true;
     try {
+        const heading = await text(title);
         const safe = document.createElement('span');
         safe.textContent = question;
-        await saveCancelPromise(heading, safe.innerHTML, heading);
-        return true;
+        return await new Promise((resolve, reject) => {
+            // Not until the answer: closing the dialogue with the Escape key gives none in Moodle 4.5.
+            saveCancel(heading, safe.innerHTML, heading, () => resolve(true), () => resolve(false)).then(() => {
+                asking = false;
+                return asking;
+            }).catch(reject);
+        });
     } catch {
+        asking = false;
         return false;
     }
 };
@@ -179,6 +173,8 @@ export const leave = (message, tab = '') => {
  */
 export const start = (region) => {
     const root = document.querySelector(`[data-region="${region}"]`);
+    prepare();
+    prefetchStrings(COMPONENT, TEXTS);
     try {
         const message = window.sessionStorage.getItem(WAITING);
         if (message) {

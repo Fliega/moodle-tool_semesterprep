@@ -56,18 +56,19 @@ get a reminder 14, 7 and 3 days before the start if their course is below it; re
 ## Quality
 
 <details>
-<summary>135 unit tests, and a course with 500 activities. Not tried on real phones, with a screen reader, or by many people at once.</summary>
+<summary>142 unit tests, and a course with 500 activities. Not tried on real phones, with a screen reader, or by many people at once.</summary>
 
 <br>
 
-| What | How much (version 1.0.0) |
+| What | How much (version 1.0.1; rows marked * are from 1.0.0) |
 |---|---|
-| Unit tests | 135 tests with 3,713 checks, on Moodle 4.5, 5.0 and 5.3, each with PostgreSQL, MariaDB and MySQL |
-| Browser tests | 11 scenarios with 191 steps, on Moodle 4.5 and 5.3 in Chrome and Firefox, on 5.0 in Chrome, with accessibility checks |
-| Security | every page, web service, task and download checked for rights, foreign rows, escaping, requests to the own network and very large input |
-| Load | 500 activities: pages open in 0.7 to 1.4 seconds, hiding all takes 7 seconds, undoing it 5 seconds |
-| Outages | server refuses, answers with 502 or 503, or does not answer; ended session; two tabs that change the same cell |
-| Appearance | 390 to 1920 pixels wide, light and dark |
+| Unit tests | 142 tests with 3,734 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Browser tests | 12 scenarios with 202 steps in Chrome on Moodle 4.5 and 5.3, with accessibility checks; in Firefox with version 1.0.0 |
+| JavaScript tests | 26 tests in Node.js 22, among them an ended login and changes during saving |
+| Security * | every page, web service, task and download checked for rights, foreign rows, escaping, requests to the own network and very large input |
+| Load * | 500 activities: pages open in 0.7 to 1.4 seconds, hiding all takes 7 seconds, undoing it 5 seconds |
+| Outages * | server refuses, answers with 502 or 503, or does not answer; ended session; two tabs that change the same cell |
+| Appearance * | 390 to 1920 pixels wide, light and dark |
 
 Each security fault that was found has a test of its own. The [test plan](docs/TEST_PLAN.md) lets you repeat all of it on your
 own site.

@@ -74,4 +74,14 @@ class behat_tool_semesterprep extends behat_base {
             new behat_component_named_selector('entry', ['.//section[' . sprintf($box, 'entry') . ']']),
         ];
     }
+
+    /**
+     * Ends the session of a person while a page is open in the browser.
+     *
+     * @Given the session of :username ends beside Semester Prep
+     * @param string $username user name
+     */
+    public function the_session_ends(string $username): void {
+        \core\session\manager::destroy_user_sessions($this->get_user_id_by_identifier($username));
+    }
 }

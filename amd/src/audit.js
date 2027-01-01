@@ -22,7 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {leave, request, run, show, showError, start, text} from 'tool_semesterprep/common';
+import {leave, request, run, show, start, text} from 'tool_semesterprep/common';
 
 /** Milliseconds between two questions for the result. */
 const INTERVAL = 5000;
@@ -53,8 +53,8 @@ const watch = (root, courseid) => {
             }
         } catch (error) {
             failures++;
-            if (error?.errorcode || failures >= MAX_FAILURES) {
-                await showError(root, error).catch(() => null);
+            if (error.errorcode !== 'js_offline' || failures >= MAX_FAILURES) {
+                show(root, error.message, true);
                 return;
             }
         }

@@ -40,6 +40,7 @@ class activity_dates extends base_rule {
     public function check(course_content $content): rule_result {
         $result = new rule_result();
         [$start, $end] = [(int) $content->course->startdate, (int) $content->course->enddate];
+        $dayafter = \tool_semesterprep\local\dates\date_shifter::add($end, 1);
         $modules = $content->modules();
         $sections = [];
         foreach ($content->modinfo->get_section_info_all() as $section) {
@@ -51,7 +52,7 @@ class activity_dates extends base_rule {
             }
             $result->checked++;
             // Grading goes on after the last day.
-            $late = $end && $date->time >= $end + DAYSECS && $date->kind !== date_fields::OTHER;
+            $late = $end && $date->time >= $dayafter && $date->kind !== date_fields::OTHER;
             // Things may open some weeks before the course, for example a questionnaire.
             $early = $date->time < $start - ($date->kind === date_fields::OPEN ? 4 * WEEKSECS : 0);
             if (!$late && !$early) {

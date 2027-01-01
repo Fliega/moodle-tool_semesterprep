@@ -20,6 +20,7 @@ use stdClass;
 use tool_semesterprep\local\audit\auditor;
 use tool_semesterprep\local\audit\profile;
 use tool_semesterprep\local\audit\rule_registry;
+use tool_semesterprep\local\dates\date_shifter;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -200,7 +201,7 @@ class nudge {
                 'course' => format_string($course->fullname, true, ['context' => $context, 'escape' => false]),
                 'firstname' => $user->firstname,
                 'date' => userdate($course->startdate, get_string('strftimedate', 'langconfig'), $user->timezone),
-                'days' => max(1, (int) ceil(($course->startdate - $this->now) / DAYSECS)),
+                'days' => $this->days_left($course),
                 'score' => format_float((float) $audit->score, 1, true, true),
                 'minscore' => $audit->minscore,
                 'url' => $url->out(false),
@@ -229,6 +230,17 @@ class nudge {
         } finally {
             force_current_language($before);
         }
+    }
+
+    /**
+     * Days on the calendar until the course starts. Seconds would count one too many when the clocks go back before it.
+     *
+     * @param stdClass $course course
+     * @return int
+     */
+    private function days_left(stdClass $course): int {
+        $shifter = new date_shifter(\core_date::get_server_timezone_object(), 0);
+        return max(1, date_shifter::days_between($shifter->day($this->now), $shifter->day((int) $course->startdate)));
     }
 
     /**

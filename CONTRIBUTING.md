@@ -31,6 +31,12 @@ vendor/bin/phpunit --testsuite tool_semesterprep_testsuite
 php admin/tool/behat/cli/run.php --tags=@tool_semesterprep
 ```
 
+The JavaScript tests need only Node 22.15 or later, no Moodle and no browser. Run them in the folder of the plugin:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 The [test plan](docs/TEST_PLAN.md) has the cases to try by hand, the test data and the trial with many courses. Add a case for
 each new feature and each fixed bug.
 
