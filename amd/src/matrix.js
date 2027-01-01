@@ -92,6 +92,15 @@ const showProblems = (root, problems) => {
 };
 
 /**
+ * Makes the tables usable again after a saving that did not work.
+ *
+ * @param {NodeList} tables
+ */
+const release = (tables) => tables.forEach((table) => {
+    table.inert = false;
+});
+
+/**
  * Sends the edits.
  *
  * @param {HTMLElement} root
@@ -113,8 +122,20 @@ const save = async(root, saved) => {
         value: cell.value,
         old: cell.dataset.old,
     }));
-    const result = await request('apply_bulk_update', {courseid: Number(root.dataset.courseid), edits});
+    // The page is loaded again afterwards. What somebody typed in the meantime would be gone without a word.
+    const tables = root.querySelectorAll('table');
+    tables.forEach((table) => {
+        table.inert = true;
+    });
+    let result;
+    try {
+        result = await request('apply_bulk_update', {courseid: Number(root.dataset.courseid), edits});
+    } catch (error) {
+        release(tables);
+        throw error;
+    }
     if (result.problems.length) {
+        release(tables);
         show(root, await text('js_refused', result.problems.length), true);
         showProblems(root, result.problems);
         return false;

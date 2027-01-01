@@ -18,6 +18,7 @@ namespace tool_semesterprep\local\change;
 
 use cm_info;
 use stdClass;
+use tool_semesterprep\local\dates\date_shifter;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -206,8 +207,13 @@ class matrix {
             $value = 'always';
         } else if ($due && $cutoff === $due) {
             $value = 'never';
-        } else if ($due && in_array(($cutoff - $due) / DAYSECS, self::LATE_DAYS)) {
-            $value = (string) (($cutoff - $due) / DAYSECS);
+        } else if ($due) {
+            foreach (self::LATE_DAYS as $days) {
+                // Both are seven days late when the clocks change in between: the same hour, and 168 hours.
+                if ($cutoff === date_shifter::add($due, $days) || $cutoff === $due + $days * DAYSECS) {
+                    $value = (string) $days;
+                }
+            }
         }
         if (!$due) {
             return ['value' => $value, 'options' => ['always'], 'lock' => 'nodue'];
@@ -406,7 +412,7 @@ class matrix {
         $cutoff = match ($value) {
             'always' => 0,
             'never' => (int) $row->duedate,
-            default => $row->duedate + $value * DAYSECS,
+            default => date_shifter::add((int) $row->duedate, (int) $value),
         };
         return [new change($cm->modname, (int) $row->id, 'cutoffdate', (string) $row->cutoffdate, (string) $cutoff, $id)];
     }

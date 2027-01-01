@@ -242,4 +242,19 @@ final class rules_test extends \advanced_testcase {
         $this->assertSame(500, $result['total']);
         $this->assertCount(200, $result['findings']);
     }
+
+    /**
+     * The last day of a course is a whole day, also when the clocks go back on it.
+     */
+    public function test_last_day_with_a_clock_change(): void {
+        $this->setTimezone('Europe/Zurich');
+        $moment = fn(string $time): int => strtotime("$time Europe/Zurich");
+        $course = $this->course(['startdate' => $moment('2026-09-07 00:00'), 'enddate' => $moment('2026-10-25 00:00')]);
+        $assign = fn(string $due) => $this->getDataGenerator()
+            ->create_module('assign', ['course' => $course->id, 'duedate' => $moment($due)]);
+        $assign('2026-10-25 23:30');
+        $this->assertSame(0, $this->check($course, 'activitydates')['total']);
+        $assign('2026-10-26 00:00');
+        $this->assertSame(1, $this->check($course, 'activitydates')['total']);
+    }
 }

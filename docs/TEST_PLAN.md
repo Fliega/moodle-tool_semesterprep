@@ -41,6 +41,12 @@ php admin/tool/behat/cli/run.php --tags=@tool_semesterprep
 php admin/tool/behat/cli/run.php --tags=@tool_semesterprep --name="A teacher checks a course"
 ```
 
+The JavaScript tests run in the folder of the plugin and need only Node 22.15 or later:
+
+```bash
+node --test 'tests/js/*.test.mjs'
+```
+
 All tests pass without skipped tests. On Moodle 5.x, PHPUnit reports deprecations about annotations in comments. Moodle 4.5
 still needs these annotations. Style checks run with `moodle-plugin-ci`, as in `.github/workflows/ci.yml`.
 
@@ -80,6 +86,8 @@ still needs these annotations. Style checks run with `moodle-plugin-ci`, as in `
       preview has exactly this day.
 - [ ] TP-41 All four ways to treat breaks, for a deadline on 15 February and one in Spring break. *Automatic: date_shifter_test*
 - [ ] TP-42 Course that crosses the change to or from summer time: 11:59 PM stays 11:59 PM. *Automatic: date_shifter_test*
+- [ ] TP-49 Site in the time zone Europe/Zurich, term until 25 October 2026 (the clocks go back on this day): a deadline at 23:30 on
+      this day is not marked as after the term, one at 00:00 on 26 October is. *Automatic: calendar_test, rules_test*
 - [ ] TP-43 Leave out one date. It stays, everything else moves. *Automatic: dates.feature*
 - [ ] TP-44 Restriction "from 28 September" of "Lab report 3" moves too. *Automatic: applier_test*
 - [ ] TP-45 Calendar and timeline of a learner show the new deadlines after the change.
@@ -93,6 +101,9 @@ still needs these annotations. Style checks run with `moodle-plugin-ci`, as in `
 - [ ] TP-61 Maximum grade 12.5 for an assignment: nothing is saved, the reason is at the cell. *Automatic: matrix.feature*
 - [ ] TP-62 Weights with more than 100 % in total are refused. *Automatic: matrix_test*
 - [ ] TP-63 Two tabs change the same cell. The second one is told that somebody else changed it.
+- [ ] TP-68 Same time zone, deadline on 25 March 2027 at 23:59: choose "Up to 7 days late". The assignment closes on 1 April at 23:59,
+      and the matrix still shows "Up to 7 days late". *Automatic: matrix_test*
+- [ ] TP-69 Slow the network down, save, and try to change another cell before the answer: not possible. *Automatic: matrix.test.mjs*
 - [ ] TP-64 Leave the page with changed cells: the browser asks first.
 - [ ] TP-65 Only with the keyboard: tick rows, set a value, save. The field in use is never behind the bar at the bottom.
 - [ ] TP-66 Search for an activity: ticks of hidden rows are removed, so that nothing is changed unseen.
@@ -122,6 +133,8 @@ still needs these annotations. Style checks run with `moodle-plugin-ci`, as in `
 - [ ] TP-93 `sptmanager` cannot open *Academic calendars*.
 - [ ] TP-94 Switch on reminders and run the task twice. Each teacher of a course below the needed score gets one message, not two.
       Suspended accounts get none. *Automatic: nudge_test*
+- [ ] TP-97 Same time zone, a course that starts on 2 November 2026. A reminder of 20 October says "Days left: 13".
+      *Automatic: nudge_test*
 - [ ] TP-95 Course named "Cell Biology & Genetics": the name is right in the message, the subject and the download.
 - [ ] TP-96 Course named `<img src="x">`: the HTML and the PDF file show the name as text. *Automatic: portfolio_test*
 
@@ -136,6 +149,11 @@ php admin/cli/adhoc_task.php --execute --classname='\tool_semesterprep\task\asyn
 - [ ] TP-101 The same with error 503, and with a server that does not answer at all (message after two minutes).
 - [ ] TP-102 Log out in another tab, then save. The page says that the session has ended. Log in again in the other tab, come back
       and save.
+- [ ] TP-107 As TP-102, but another person logs in in the other tab. The matrix is not saved in the name of this person.
+      *Automatic: request.test.mjs*
+- [ ] TP-108 Switch the network off on *History* and press *Undo*. The question comes, then a message that the server did not answer.
+      *Automatic: pages.test.mjs*
+- [ ] TP-109 Run the task for completion twice, with an activity deleted in between. The result is the same. *Automatic: matrix_test*
 - [ ] TP-103 Take the right to edit away while the matrix is open, then save. The missing right is named and nothing is changed.
 - [ ] TP-104 Uninstall the plugin: its tables and settings are gone, the courses stay as they are.
 - [ ] TP-105 Delete a course that was checked and changed: nothing of it is left in the tables. *Automatic: cleanup_test*

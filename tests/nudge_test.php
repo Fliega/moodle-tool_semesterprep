@@ -146,4 +146,18 @@ final class nudge_test extends \advanced_testcase {
             $this->assertSame($handled, $DB->count_records('tool_semesterprep_nudges'));
         }
     }
+
+    /**
+     * The days until the start are counted on the calendar, also when the clocks go back before it.
+     */
+    public function test_days_left_over_a_clock_change(): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/Zurich');
+        $nudge = new nudge(strtotime('2026-10-20 00:05 Europe/Zurich'));
+        $days = fn(string $start): int => (new \ReflectionMethod($nudge, 'days_left'))
+            ->invoke($nudge, (object) ['startdate' => strtotime("$start Europe/Zurich")]);
+        $this->assertSame(13, $days('2026-11-02 00:00'));
+        $this->assertSame(1, $days('2026-10-21 00:00'));
+        $this->assertSame(1, $days('2026-10-20 08:00'));
+    }
 }

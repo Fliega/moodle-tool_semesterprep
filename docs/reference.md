@@ -64,7 +64,7 @@
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL, MariaDB and MySQL 8.4 (tested) |
-| Release | 1.0.0 (stable) |
+| Release | 1.0.1 (stable) |
 | Dependencies | None |
 
 Cron has to run for checks of links, for reminders, and to work out completion again after its conditions were changed.

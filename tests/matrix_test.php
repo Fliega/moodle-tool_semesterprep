@@ -391,4 +391,56 @@ final class matrix_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         local\access::require_for_changes($context, [$change]);
     }
+
+    /**
+     * "Seven days late" ends at the same time of the day, and is still recognised after the dates were moved.
+     */
+    public function test_late_work_over_a_clock_change(): void {
+        global $DB;
+        $this->setTimezone('Europe/Zurich');
+        $assign = $this->module('assign', ['duedate' => strtotime('2027-03-25 22:59 UTC'), 'grade' => 100]);
+        $this->assertSame([], $this->save($assign, 'late', '7')->conflicts);
+        $cutoff = (int) $DB->get_field('assign', 'cutoffdate', ['id' => $assign->id]);
+        $this->assertSame('1 Apr 23:59', userdate($cutoff, '%d %b %H:%M', 'Europe/Zurich'));
+        $this->assertSame('7', $this->cells($assign)['late']['value']);
+
+        // From before this was counted on the calendar.
+        $DB->set_field('assign', 'cutoffdate', $assign->duedate + WEEKSECS, ['id' => $assign->id]);
+        $this->assertSame('7', $this->cells($assign)['late']['value']);
+        $DB->set_field('assign', 'cutoffdate', $assign->duedate + WEEKSECS + 60, ['id' => $assign->id]);
+        $this->assertSame('custom', $this->cells($assign)['late']['value']);
+    }
+
+    /**
+     * The task may run twice, and an activity or a course that is gone stops nobody.
+     */
+    public function test_completion_task_twice(): void {
+        global $DB;
+        $user = $this->getDataGenerator()->create_and_enrol($this->course);
+        $page = $this->module('page');
+        $ticked = $this->module('page', ['completion' => COMPLETION_TRACKING_MANUAL]);
+        $this->save($page, 'completion', 'view');
+        $completion = new \completion_info(get_course($this->course->id));
+        $modinfo = get_fast_modinfo($this->course->id);
+        $completion->update_state($modinfo->cms[$ticked->cmid], COMPLETION_COMPLETE, $user->id);
+        $completion->set_module_viewed($modinfo->cms[$page->cmid], $user->id);
+
+        $states = fn(): array => $DB->get_records_menu(
+            'course_modules_completion',
+            ['userid' => $user->id],
+            'coursemoduleid',
+            'coursemoduleid, completionstate'
+        );
+        $before = $states();
+        $this->assertEquals([$page->cmid => 1, $ticked->cmid => 1], $before);
+        $task = new \tool_semesterprep\task\completion_task();
+        $task->set_custom_data(['courseid' => $this->course->id, 'cmids' => [$page->cmid, $ticked->cmid, $ticked->cmid + 1000]]);
+        $this->expectOutputRegex('/Activities: 3/');
+        $task->execute();
+        $task->execute();
+        $this->assertEquals($before, $states());
+
+        delete_course($this->course->id, false);
+        $task->execute();
+    }
 }

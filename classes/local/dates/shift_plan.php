@@ -160,7 +160,7 @@ class shift_plan {
      * @return bool
      */
     public function is_after_term(string $key): bool {
-        return $this->calendar && $this->new[$key]['time'] >= $this->calendar->termend + DAYSECS;
+        return $this->calendar && $this->new[$key]['time'] >= date_shifter::add((int) $this->calendar->termend, 1);
     }
 
     /**

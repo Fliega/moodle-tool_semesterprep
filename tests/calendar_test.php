@@ -17,6 +17,7 @@
 namespace tool_semesterprep;
 
 use tool_semesterprep\local\dates\calendar;
+use tool_semesterprep\local\dates\shift_plan;
 
 /**
  * Academic calendars.
@@ -26,6 +27,7 @@ use tool_semesterprep\local\dates\calendar;
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \tool_semesterprep\local\dates\calendar
+ * @covers     \tool_semesterprep\local\dates\shift_plan
  */
 final class calendar_test extends \advanced_testcase {
     /**
@@ -76,5 +78,21 @@ final class calendar_test extends \advanced_testcase {
         $this->assertCount(0, calendar::all());
         $this->expectException(\moodle_exception::class);
         calendar::save(0, '', '2027-01-11', '2027-04-30', []);
+    }
+
+    /**
+     * The last evening of a term is not "after the term", also when the clocks go back on that day.
+     */
+    public function test_last_day_with_a_clock_change(): void {
+        $this->resetAfterTest();
+        $this->setTimezone('Europe/Zurich');
+        $moment = fn(string $time): int => strtotime("$time Europe/Zurich");
+        $id = calendar::save(0, 'Autumn', '2026-09-07', '2026-10-25', []);
+        $course = $this->getDataGenerator()->create_course(['startdate' => $moment('2026-09-07 00:00'), 'enddate' => 0]);
+        foreach (['2026-10-25 23:30' => false, '2026-10-26 00:00' => true] as $due => $expected) {
+            $assign = $this->getDataGenerator()->create_module('assign', ['course' => $course->id, 'duedate' => $moment($due)]);
+            $plan = new shift_plan($course, 0, $id);
+            $this->assertSame($expected, $plan->is_after_term("assign.$assign->id.duedate"), $due);
+        }
     }
 }
